@@ -259,9 +259,9 @@ def open_frame(t):
     # 店名をバーン
     kk = min(1, t / 0.15)
     shake = 12 * np.sin(t * 60) * max(0, 1 - t / 0.3)
-    place(fr, OPEN_STORE, W / 2 + shake, 230, 1.7 - 0.7 * kk)
-    place(fr, OPEN_A, W / 2, 420, pop(t, 0.3, .22))
-    place(fr, OPEN_A2, W / 2, 560, pop(t, 0.35, .22))
+    place(fr, OPEN_STORE, W / 2 + shake, 250, 1.5 - 0.5 * kk)
+    place(fr, OPEN_A, W / 2, 560, pop(t, 0.3, .22))
+    place(fr, OPEN_A2, W / 2, 700, pop(t, 0.35, .22))
     k2 = (t - 0.5) / 0.45
     bump = 1 + 0.18 * np.sin(np.pi * k2) if 0 <= k2 <= 1 else 1.0
     place(fr, OPEN_B, W / 2, 1300, pop(t, 0.45, .3) * bump)
@@ -351,7 +351,18 @@ END_NAME = Image.new('RGBA', (600, 90), (0, 0, 0, 0))
 ImageDraw.Draw(END_NAME).text((300, 45), '◆ ジャンク姉さん ◆', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
 def fitw(im, mw=W - 70):
     return im if im.width <= mw else im.resize((mw, int(im.height * mw / im.width)), Image.LANCZOS)
-OPEN_STORE = big_text('ブックオフ！', 150, grad=((255, 200, 120), (255, 140, 0), (230, 100, 0)), outline=(20, 40, 120))
+def store_card(path, box, width=960):
+    im = Image.open(path).convert('RGB').crop(box)
+    im = im.resize((width, int(im.height * width / im.width)), Image.LANCZOS)
+    pad = 12
+    card = Image.new('RGBA', (im.width + pad * 2 + 20, im.height + pad * 2 + 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(card)
+    d.rounded_rectangle((10, 16, im.width + pad * 2 + 10, im.height + pad * 2 + 16), radius=34, fill=(0, 0, 0, 90))
+    d.rounded_rectangle((0, 0, im.width + pad * 2, im.height + pad * 2), radius=34, fill=(255, 255, 255, 255))
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=24, fill=255)
+    card.paste(im, (pad, pad), m)
+    return card
+OPEN_STORE = store_card(U + '0da37335-image.png', (0, 235, 1086, 585))
 OPEN_A = big_text('1,430円', 170, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT)
 OPEN_A2 = pill('のピカチュウが', 62, (255, 255, 255), TXT, pad=(50, 16))
 OPEN_B = fitw(big_text('8,700円', 240, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)), W - 220)
