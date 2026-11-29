@@ -415,6 +415,13 @@ def animate_caption(fr, tel, dt, ty, style):
         k = _back(dt / 0.3); x = -tel.width / 2 + (W / 2 + tel.width / 2) * k
     elif style == 'right':                    # 右からスッと入る
         k = _back(dt / 0.3); x = W + tel.width / 2 - (W / 2 + tel.width / 2) * k
+    elif style == 'flip':                     # パタッと縦にめくれて出る
+        k = _back(dt / 0.3)
+        im0 = tel.resize((tel.width, max(1, int(tel.height * max(0.02, k)))), Image.LANCZOS)
+        if dt < 0.12:
+            a_ = np.array(im0); a_[..., 3] = (a_[..., 3] * dt / 0.12).astype(np.uint8); im0 = Image.fromarray(a_)
+        fr.alpha_composite(im0, (int(W / 2 - im0.width / 2), int(ty - im0.height / 2)))
+        return
     elif style == 'slam':                     # 大きくバーンと落ちてきて揺れる
         k = min(1, dt / 0.16); sc = 1.8 - 0.8 * k
         if dt > 0.16: x += 14 * np.exp(-(dt - 0.16) * 18) * np.sin((dt - 0.16) * 80)
@@ -459,7 +466,7 @@ segs = [
     (26.2, 29.8, 'END'),
 ]
 TOTAL = 29.8
-STYLES = ['left', 'slam', 'right', 'drop', 'tilt', 'slam', 'left', 'pop', 'right']
+STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
 
