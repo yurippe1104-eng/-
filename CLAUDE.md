@@ -38,6 +38,9 @@ Claude はこの会社の **全部署をまとめる統括役（番頭）** と�
   - やること → `company/schedule/ToDo.md`
 - 会話の始めに `company/部署メモ/`、`company/決定事項.md`、`company/schedule/ToDo.md` も読み、続きから始める
 
+## 社長に思い出してもらうこと
+- 社長が「ネタ切れ」「何を作ればいい？」と言ったら、`company/reports/2026-11-29_発信部_シリーズ企画_これは見なくていい.md` と `company/reports/2026-11-28_発信部_ネタ帳.md` の中から、まだやっていない回を提案する
+
 ## 保存場所
 - `company/data/` … 社長から受け取った売上CSV、インサイトのデータなど
 - `company/reports/` … 各部署が作ったレポート（ファイル名は `YYYY-MM-DD_部署_内容.md`）
