@@ -403,6 +403,39 @@ logo_c = to_screen((927, 927), (380, 420))         # TOMYの赤い文字
 T_Y = 1180  # テロップの縦位置（画面の真ん中より少し下。Instagramの文字やボタンに隠れない）
 
 # (開始秒, 終了秒, 画像, ズーム開始, ズーム終了, 中心開始, 中心終了, テロップ)
+
+# ---- テロップの出し方を場面ごとに変える ----
+def _back(k):
+    k = min(max(k, 0), 1); c = 1.70158; k -= 1
+    return 1 + (c + 1) * k ** 3 + c * k ** 2
+
+def animate_caption(fr, tel, dt, ty, style):
+    x, y, sc, rot, alpha = W / 2, ty, 1.0, 0.0, 1.0
+    if style == 'left':                       # 左からスッと入る
+        k = _back(dt / 0.3); x = -tel.width / 2 + (W / 2 + tel.width / 2) * k
+    elif style == 'right':                    # 右からスッと入る
+        k = _back(dt / 0.3); x = W + tel.width / 2 - (W / 2 + tel.width / 2) * k
+    elif style == 'slam':                     # 大きくバーンと落ちてきて揺れる
+        k = min(1, dt / 0.16); sc = 1.8 - 0.8 * k
+        if dt > 0.16: x += 14 * np.exp(-(dt - 0.16) * 18) * np.sin((dt - 0.16) * 80)
+    elif style == 'drop':                     # 上から落ちてポヨンと弾む
+        k = min(1, dt / 0.45)
+        y = ty - 500 * (1 - k) ** 2 * abs(np.cos(k * np.pi * 1.5)) if k < 1 else ty
+    elif style == 'tilt':                     # くるっと回りながらポンッ
+        k = _back(dt / 0.35); sc = max(0.01, k); rot = -18 * (1 - min(1, dt / 0.35))
+    else:                                     # ふわっとポンッ
+        sc = max(0.01, _back(dt / 0.3))
+    if dt < 0.12: alpha = dt / 0.12
+    # 出たあとに、ときどき「ドクン」と強調
+    if style in ('slam', 'pop') and 0.9 < dt < 1.2:
+        sc *= 1 + 0.06 * np.sin((dt - 0.9) / 0.3 * np.pi)
+    im = tel
+    if abs(sc - 1) > 0.005: im = im.resize((max(1, int(im.width * sc)), max(1, int(im.height * sc))), Image.LANCZOS)
+    if abs(rot) > 0.1: im = im.rotate(rot, resample=Image.BICUBIC, expand=True)
+    if alpha < 1:
+        a = np.array(im); a[..., 3] = (a[..., 3] * alpha).astype(np.uint8); im = Image.fromarray(a)
+    fr.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
+
 segs = [
     (0.0, 1.5, 'OPEN'),
     (1.5, 4.3, shelf, 1.00, 1.35, (W/2, H/2), shelf_c,
@@ -426,12 +459,14 @@ segs = [
     (26.2, 29.8, 'END'),
 ]
 TOTAL = 29.8
+STYLES = ['left', 'slam', 'right', 'drop', 'tilt', 'slam', 'left', 'pop', 'right']
+CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
 
 def ease(t):
     return 0.5 - 0.5 * np.cos(np.pi * min(max(t, 0), 1))
 
-def render_seg(seg, t):
+def render_seg(seg, t, no_tel=False):
     if seg[2] == 'PROFIT': return np.array(profit_frame(t - seg[0]))
     if seg[2] == 'END': return np.array(end_frame(t - seg[0]))
     if seg[2] == 'OPEN': return np.array(open_frame(t - seg[0]))
@@ -448,14 +483,9 @@ def render_seg(seg, t):
     fr = img.resize((W, H), Image.BICUBIC, box=(l, tp, l + cw, tp + ch))
     if img is cover:
         fr = cover_pop(fr.convert('RGBA'), t - s0).convert('RGB')
-    if tel is not None:
-        k = min(1, (t - s0) / 0.25)  # テロップは少しはずんで出る
-        sc = 0.85 + 0.15 * ease(k)
-        tl = tel.resize((int(tel.width * sc), int(tel.height * sc)), Image.LANCZOS)
-        if k < 1:
-            a = np.array(tl); a[..., 3] = (a[..., 3] * ease(k)).astype(np.uint8); tl = Image.fromarray(a)
+    if tel is not None and not no_tel:
         fr = fr.convert('RGBA')
-        fr.alpha_composite(tl, ((W - tl.width) // 2, int(ty - tl.height // 2)))
+        animate_caption(fr, tel, t - s0, ty, CAP_STYLE.get(s0, 'pop'))
         fr = fr.convert('RGB')
     if seg[2] is end:
         d = ImageDraw.Draw(fr)
@@ -480,7 +510,7 @@ for i in range(n):
     s0 = segs[idx][0]
     if idx > 0 and t - s0 < XF:
         a = (t - s0) / XF
-        prev = render_seg(segs[idx - 1], t).astype(np.float32)
+        prev = render_seg(segs[idx - 1], t, no_tel=True).astype(np.float32)
         fr = prev * (1 - a) + fr * a
     proc.stdin.write(fr.astype(np.uint8).tobytes())
 proc.stdin.close(); proc.wait()
