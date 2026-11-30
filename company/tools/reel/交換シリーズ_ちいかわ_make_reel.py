@@ -328,14 +328,14 @@ def open_frame_A(t):
         if big and T < dt < T + 0.08:
             fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(170 * (1 - (dt - T) / 0.08)))))
     slam(L1, W / 2, 265, 0.0)
-    slam(L2, W / 2, 360, 0.08)
-    slam(L3, W / 2, 455, 0.16)
-    slam(TRIO, W / 2, 745, 0.3, 0.84, big=True)        # ① ちいかわ
-    if t >= 0.55:                                       # ② 矢印
-        k = min(1, (t - 0.55) / 0.15)
+    slam(L2, W / 2, 360, 0.05)
+    slam(L3, W / 2, 455, 0.1)
+    slam(TRIO, W / 2, 745, 0.18, 0.84, big=True)        # ① ちいかわ
+    if t >= 0.32:                                       # ② 矢印
+        k = min(1, (t - 0.32) / 0.1)
         a_ = ARROW.resize((int(ARROW.width * 0.5), max(1, int(ARROW.height * 0.42 * k))), Image.LANCZOS)
         fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), 975))
-    slam(HAAGEN, W / 2, 1320, 0.75, 0.63, big=True)     # ③ ハーゲンダッツ
+    slam(HAAGEN, W / 2, 1320, 0.42, 0.63, big=True)     # ③ ハーゲンダッツ
     return fr.convert('RGB')
 
 def open_frame(t):
@@ -558,20 +558,20 @@ def animate_caption(fr, tel, dt, ty, style):
     fr.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
 
 segs = [
-    (0.0, 1.5, 'OPEN'),
-    (1.5, 4.0, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
+    (0.0, 2.0, 'OPEN'),
+    (2.0, 4.5, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
         rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', [('ちいかわ発見！', 'p')]], 58), 1380),
-    (4.0, 6.6, three, 1.0, 1.2, (W/2, H/2), three_c,
+    (4.5, 7.1, three, 1.0, 1.2, (W/2, H/2), three_c,
         rich_bubble([[('1つ', 's'), ('330円', 'm')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
-    (6.6, 9.2, three, 1.2, 1.35, three_c, three_c,
+    (7.1, 9.7, three, 1.2, 1.35, three_c, three_c,
         rich_bubble(['なんで売れるの？', [('温泉地限定', 'p')], 'しかも3人そろって コンプリート'], 54), 1380),
-    (9.2, 11.6, sold, 1.0, 1.1, (W/2, H/2), sold_c,
+    (9.7, 12.1, sold, 1.0, 1.1, (W/2, H/2), sold_c,
         rich_bubble([[('3つまとめて', 'm')], [('2,380円', 'b')], [('売れました！', 'm')]], 72), 1420),
-    (11.6, 15.0, 'PROFIT'),
-    (15.0, 18.8, 'AHA'),
-    (18.8, 22.4, 'END'),
+    (12.1, 15.5, 'PROFIT'),
+    (15.5, 19.3, 'AHA'),
+    (19.3, 22.9, 'END'),
 ]
-TOTAL = 22.4
+TOTAL = 22.9
 STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
