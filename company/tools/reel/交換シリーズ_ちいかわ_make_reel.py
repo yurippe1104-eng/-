@@ -327,15 +327,15 @@ def open_frame_A(t):
         place(fr, el, x + sh, y + (sh * 0.5 if big else 0), sc)
         if big and T < dt < T + 0.08:
             fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(170 * (1 - (dt - T) / 0.08)))))
-    slam(L1, W / 2, 310, 0.0)
-    slam(L2, W / 2, 435, 0.08)
-    slam(L3, W / 2, 555, 0.16)
-    slam(TRIO, W / 2, 790, 0.3, 0.7, big=True)         # ① ちいかわ
+    slam(L1, W / 2, 265, 0.0)
+    slam(L2, W / 2, 360, 0.08)
+    slam(L3, W / 2, 455, 0.16)
+    slam(TRIO, W / 2, 745, 0.3, 0.84, big=True)        # ① ちいかわ
     if t >= 0.55:                                       # ② 矢印
         k = min(1, (t - 0.55) / 0.15)
-        a_ = ARROW.resize((int(ARROW.width * 0.6), max(1, int(ARROW.height * 0.55 * k))), Image.LANCZOS)
-        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), 990))
-    slam(HAAGEN, W / 2, 1335, 0.75, 0.56, big=True)     # ③ ハーゲンダッツ
+        a_ = ARROW.resize((int(ARROW.width * 0.5), max(1, int(ARROW.height * 0.42 * k))), Image.LANCZOS)
+        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), 975))
+    slam(HAAGEN, W / 2, 1320, 0.75, 0.63, big=True)     # ③ ハーゲンダッツ
     return fr.convert('RGB')
 
 def open_frame(t):
@@ -479,21 +479,21 @@ HAAGEN = _card(Image.open('hd_box.png').convert('RGB'))
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
-    L1 = fitw(big_text('ちいかわで', 115, **_pk), W - 200)
-    L2 = fitw(big_text('ハーゲンダッツ代', 175, **_rd), W - 170)
-    L3 = fitw(big_text('稼いでみた', 115, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
+    L1 = fitw(big_text('ちいかわで', 97, **_pk), W - 200)
+    L2 = fitw(big_text('ハーゲンダッツ代', 148, **_rd), W - 170)
+    L3 = fitw(big_text('稼いでみた', 97, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
     O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
     O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
 elif VAR == 'B':
-    L1 = fitw(big_text('ちいかわ わらしべ長者', 100, **_pk), W - 200)
-    L2 = fitw(big_text('330円のちいかわが', 150, **_rd), W - 170)
-    L3 = fitw(big_text('ハーゲンダッツに！', 115, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
+    L1 = fitw(big_text('ちいかわ わらしべ長者', 85, **_pk), W - 200)
+    L2 = fitw(big_text('330円のちいかわが', 127, **_rd), W - 170)
+    L3 = fitw(big_text('ハーゲンダッツに！', 97, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
     O_TOP = pill('ちいかわ わらしべ長者', 60, RED, (255, 255, 255), pad=(56, 18))
     O_BIG = fitw(big_text('330円のちいかわが', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツに！', 130, **_rd))
 else:
-    L1 = fitw(big_text('おうちに眠ってない？', 105, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
-    L2 = fitw(big_text('ちいかわのぬいぐるみ', 150, **_pk), W - 170)
-    L3 = fitw(big_text('おやつ代になるかも！', 110, **_rd), W - 200)
+    L1 = fitw(big_text('おうちに眠ってない？', 89, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
+    L2 = fitw(big_text('ちいかわのぬいぐるみ', 127, **_pk), W - 170)
+    L3 = fitw(big_text('おやつ代になるかも！', 93, **_rd), W - 200)
     O_TOP = fitw(big_text('おうちに眠ってない？', 110, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
     O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('おやつ代になるかも！', 120, **_rd))
 OPEN_BG = polka()
