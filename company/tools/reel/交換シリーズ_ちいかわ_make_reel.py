@@ -294,6 +294,16 @@ def boing(dt, land=0.0):
     sh = 1 + 0.06 * np.exp(-d * 30) * np.cos(d * 60)
     return sh, sh, 0
 
+def _arrow():
+    w, h = 200, 150
+    im = Image.new('RGBA', (w + 20, h + 20), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    pts = [(10 + w * .3, 10), (10 + w * .7, 10), (10 + w * .7, 10 + h * .45), (10 + w, 10 + h * .45), (10 + w / 2, 10 + h), (10, 10 + h * .45), (10 + w * .3, 10 + h * .45)]
+    d.polygon(pts, fill=(255, 255, 255)); 
+    inner = [(x + (w / 2 + 10 - x) * 0.18, y + (h * .5 + 10 - y) * 0.18) for x, y in pts]
+    d.polygon(inner, fill=RED)
+    return im
+ARROW = _arrow()
+
 def open_frame_A(t):
     fr = OPEN_BG.copy().convert('RGBA')
     def slam(el, x, y, t0, base=1.0):
@@ -302,16 +312,20 @@ def open_frame_A(t):
         sc = (1.9 - 0.9 * min(1, dt / 0.12)) * base
         sh = 14 * np.exp(-(dt - 0.12) * 18) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
         place(fr, el, x + sh, y, sc)
-    slam(L1, W / 2, 230, 0.0)
-    slam(L2, W / 2, 400, 0.1)
-    slam(L3, W / 2, 570, 0.2)
-    slam(HAAGEN, W / 2, 960, 0.3, 1.12)      # ハーゲンダッツを真ん中にドーン
-    slam(TRIO, W / 2, 1330, 0.5, 0.62)
-    if 0.42 < t < 0.5:
-        fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (t - 0.42) / 0.08)))))
+    slam(L1, W / 2, 190, 0.0)
+    slam(L2, W / 2, 350, 0.08)
+    slam(L3, W / 2, 505, 0.16)
+    slam(TRIO, W / 2, 680, 0.3, 0.52)                 # ① ちいかわ
+    if t >= 0.55:                                      # ② 矢印がにゅっと伸びる
+        k = min(1, (t - 0.55) / 0.15)
+        a_ = ARROW.resize((ARROW.width, max(1, int(ARROW.height * k))), Image.LANCZOS)
+        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(835)))
+    slam(HAAGEN, W / 2, 1250, 0.75, 0.82)              # ③ ハーゲンダッツをドーン
+    if 0.87 < t < 0.95:
+        fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (t - 0.87) / 0.08)))))
     if 0.6 <= t <= 1.5:
         d = ImageDraw.Draw(fr)
-        for dx, dy, d0 in [(-500, 820, .55), (500, 800, .68), (480, 1110, .8), (-480, 1130, .92)]:
+        for dx, dy, d0 in [(-500, 1000, .9), (500, 980, 1.0), (480, 1330, 1.08), (-480, 1350, 1.15)]:
             a_ = (t - d0) / .45
             if 0 <= a_ <= 1: sparkle(d, W / 2 + dx, dy, 52 * np.sin(np.pi * a_), (255, 210, 60))
     return fr.convert('RGB')
