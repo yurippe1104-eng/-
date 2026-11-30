@@ -327,22 +327,15 @@ def open_frame_A(t):
         place(fr, el, x + sh, y + (sh * 0.5 if big else 0), sc)
         if big and T < dt < T + 0.08:
             fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(170 * (1 - (dt - T) / 0.08)))))
-    slam(L1, W / 2, 150, 0.0)
-    slam(L2, W / 2, 295, 0.08)
-    slam(L3, W / 2, 435, 0.16)
-    burst(W / 2, 710, 0.3, 330, 380, (255, 120, 170))
-    slam(TRIO, W / 2, 710, 0.3, 0.85, big=True)       # ① ちいかわ バーン
-    if t >= 0.55:                                      # ② 矢印
+    slam(L1, W / 2, 120, 0.0)
+    slam(L2, W / 2, 255, 0.08)
+    slam(L3, W / 2, 385, 0.16)
+    slam(TRIO, W / 2, 700, 0.3, 0.9, big=True)        # ① ちいかわ 大きく
+    if t >= 0.55:                                       # ② 矢印
         k = min(1, (t - 0.55) / 0.15)
-        a_ = ARROW.resize((ARROW.width, max(1, int(ARROW.height * k))), Image.LANCZOS)
-        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(870)))
-    burst(W / 2, 1345, 0.75, 300, 360, (255, 210, 60))
-    slam(HAAGEN, W / 2, 1345, 0.75, 0.62, big=True)    # ③ ハーゲンダッツ バーン
-    if 0.6 <= t <= 1.5:
-        d = ImageDraw.Draw(fr)
-        for dx, dy, d0 in [(-500, 1000, .9), (500, 980, 1.0), (480, 1330, 1.08), (-480, 1350, 1.15)]:
-            a_ = (t - d0) / .45
-            if 0 <= a_ <= 1: sparkle(d, W / 2 + dx, dy, 52 * np.sin(np.pi * a_), (255, 210, 60))
+        a_ = ARROW.resize((int(ARROW.width * 0.75), max(1, int(ARROW.height * 0.7 * k))), Image.LANCZOS)
+        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), 965))
+    slam(HAAGEN, W / 2, 1395, 0.75, 0.76, big=True)     # ③ ハーゲンダッツ 大きく
     return fr.convert('RGB')
 
 def open_frame(t):
