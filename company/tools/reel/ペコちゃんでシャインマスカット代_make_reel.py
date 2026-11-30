@@ -529,7 +529,7 @@ _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
     L1 = fitw(big_text('ペコちゃんで', 115, **_pk), W - 200)
-    L2 = fitw(big_text('シャインマスカット代', 148, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 150)
+    L2 = fitw(big_text('シャインマスカット代', 175, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 80)
     L3 = fitw(big_text('稼いでみた！', 115, **_rd), W - 200)
     O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
     O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
@@ -705,7 +705,7 @@ if len(sys.argv) > 2 and sys.argv[2] == 'talk':
 if len(sys.argv) > 2 and sys.argv[2] == 'thumb':
     fr = OPEN_BG.copy().convert('RGBA')
     t1 = fitw(big_text('ペコちゃんで', 130, **_pk), W - 260)
-    t2 = fitw(big_text('シャインマスカット代', 160, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 140)
+    t2 = fitw(big_text('シャインマスカット代', 180, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 80)
     t3 = fitw(big_text('稼いでみた！', 130, **_rd), W - 260)
     def vh(im):
         bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox(); return bb[1], bb[3]
