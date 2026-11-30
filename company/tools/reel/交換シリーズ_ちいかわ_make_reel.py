@@ -647,6 +647,30 @@ def render_seg(seg, t, no_tel=False):
     return np.array(fr)
 
 import os
+if len(sys.argv) > 2 and sys.argv[2] == 'thumb':
+    fr = OPEN_BG.copy().convert('RGBA')
+    t1 = fitw(big_text('ちいかわで', 120, **_pk), W - 260)
+    t2 = fitw(big_text('ハーゲンダッツ代', 175, **_rd), W - 140)
+    t3 = fitw(big_text('稼いでみた！', 120, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 260)
+    def vh(im):
+        bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox(); return bb[1], bb[3]
+    def put(el, top, sc=1.0):
+        e = el.resize((int(el.width * sc), int(el.height * sc)), Image.LANCZOS) if sc != 1 else el
+        y0, y1 = vh(e); fr.alpha_composite(e, (int(W / 2 - e.width / 2), int(top - y0))); return top + (y1 - y0)
+    ar = ARROW.resize((int(ARROW.width * 0.5), int(ARROW.height * 0.4)), Image.LANCZOS)
+    def hgt(im, sc=1.0):
+        y0, y1 = vh(im); return (y1 - y0) * sc
+    fixed = hgt(t1) + hgt(t2) + hgt(t3) + ar.height + 6 + 10 + 6 + 6
+    for k in [1 - 0.01 * i for i in range(60)]:
+        if 250 + fixed + hgt(TRIO, 0.95 * k) + hgt(HAAGEN, 0.75 * k) <= 1675: break
+    y = put(t1, 250) + 6
+    y = put(t2, y) + 10
+    y = put(TRIO, y, 0.95 * k) + 6
+    fr.alpha_composite(ar, (int(W / 2 - ar.width / 2), int(y))); y += ar.height + 6
+    y = put(HAAGEN, y, 0.75 * k) + 6
+    y = put(t3, y)
+    tout = OUT.replace('/videos/', '/thumbnails/表紙_').replace('.mp4', '.png')
+    im_ = fr.convert('RGB'); im_.save(tout); im_.crop((0, 240, W, 1680)).save(tout.replace('.png', '_一覧の見え方.png')); print(tout, y); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'board':
     picks = [(0.0, 2.0, 1.6)] + [(sg[0], sg[1], sg[0] + (sg[1] - sg[0]) * 0.7) for sg in segs[1:]]
     names = ['最初（つかみ）', 'カゴ', 'ちいかわ発見', '値札：330円・990円', '売れる理由', '2,380円で売れた', '利益 937円', 'ハーゲンダッツ', '最後（コメント）']
