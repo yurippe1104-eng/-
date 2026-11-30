@@ -41,6 +41,39 @@ def fit_with_blur_bg(img):
     return bg
 
 
+def rich_bubble(lines, size=60):
+    fs = ImageFont.truetype('noto-700.ttf', size)
+    fb = ImageFont.truetype('noto-900.ttf', int(size * 2.0))
+    d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    rows = []
+    for ln in lines:
+        parts = [(ln, 's')] if isinstance(ln, str) else ln
+        segs_ = []
+        for t, kd in parts:
+            fo = fb if kd == 'b' else fs
+            bb = d0.textbbox((0, 0), t, font=fo, anchor='ls')
+            segs_.append((t, kd, fo, bb))
+        w = sum(b[2] - b[0] for *_, b in segs_) + 12 * (len(segs_) - 1)
+        asc = max(-b[1] for *_, b in segs_); desc = max(b[3] for *_, b in segs_)
+        rows.append((segs_, w, asc, desc))
+    gap = int(size * 0.3)
+    bw = min(W - 60, max(r[1] for r in rows) + 120)
+    bh = sum(r[2] + r[3] for r in rows) + gap * (len(rows) - 1) + 90
+    im = Image.new('RGBA', (bw + 30, bh + 30), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((12, 18, bw + 12, bh + 18), radius=46, fill=(0, 0, 0, 70))
+    d.rounded_rectangle((6, 6, bw + 6, bh + 6), radius=56, fill=(255, 255, 255, 250), outline=PINK, width=9)
+    y = 6 + 45
+    for segs_, w, asc, desc in rows:
+        x = 6 + (bw - w) / 2; y += asc
+        for t, kd, fo, b in segs_:
+            if kd == 'b':
+                d.text((x - b[0], y), t, font=fo, fill=RED, anchor='ls', stroke_width=3, stroke_fill=(255, 255, 255))
+            else:
+                d.text((x - b[0], y), t, font=fo, fill=TXT, anchor='ls')
+            x += b[2] - b[0] + 12
+        y += desc + gap
+    return im
+
 def bubble(lines, size=70, accent=None):
     """aiboのときと同じ、白い吹き出しのテロップ（accent の行は赤で大きく）"""
     f = ImageFont.truetype(MARU, size)
@@ -441,18 +474,16 @@ def animate_caption(fr, tel, dt, ty, style):
 segs = [
     (0.0, 1.5, 'OPEN'),
     (1.5, 4.0, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
-        bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', 'ちいかわ発見'], 60, accent=2), 1380),
-    (4.0, 6.6, three, 1.0, 1.15, (W/2, H/2), three_c,
-        bubble(['ちいかわの', 'ぬいぐるみ', '1つ330円'], 60, accent=1), 1380),
-    (6.6, 8.8, three, 1.0, 1.3, three_c, tag_c,
-        bubble(['3つそろえて', '990円'], 66), 1380),
-    (8.8, 11.2, sold, 1.0, 1.1, (W/2, H/2), sold_c,
-        bubble(['3つセットで', '2,380円', '売れました！'], 62), 1420),
-    (11.2, 14.6, 'PROFIT'),
-    (14.6, 18.4, 'AHA'),
-    (18.4, 22.0, 'END'),
+        rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', 'ちいかわ発見'], 60), 1380),
+    (4.0, 6.6, three, 1.0, 1.2, (W/2, H/2), three_c,
+        rich_bubble([[('1つ', 's'), ('330円', 'b')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
+    (6.6, 9.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
+        rich_bubble(['3つまとめて', [('2,380円', 'b')], '売れました！'], 58), 1420),
+    (9.0, 12.4, 'PROFIT'),
+    (12.4, 16.2, 'AHA'),
+    (16.2, 19.8, 'END'),
 ]
-TOTAL = 22.0
+TOTAL = 19.8
 STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
