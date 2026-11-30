@@ -699,6 +699,70 @@ def render_seg(seg, t, no_tel=False):
     return np.array(fr)
 
 import os
+if len(sys.argv) > 2 and sys.argv[2] == 'opts':
+    GR = dict(grad=((240, 255, 220), (150, 210, 60), (60, 140, 20)), outline=(30, 80, 10))
+    P1 = fitw(big_text('ペコちゃんで', 120, **_pk), W - 200)
+    K1 = fitw(big_text('稼いでみた！', 120, **_rd), W - 200)
+    SM1 = fitw(big_text('シャインマスカット代', 200, **GR), W - 60)
+    SMa = fitw(big_text('シャイン', 260, **GR), W - 80)
+    SMb = fitw(big_text('マスカット代', 260, **GR), W - 80)
+    def vh(im):
+        bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox(); return bb[1], bb[3]
+    def put(fr, el, cy, sc=1.0):
+        if sc <= 0.01: return
+        e = el.resize((int(el.width * sc), int(el.height * sc)), Image.LANCZOS) if sc != 1 else el
+        y0, y1 = vh(e); fr.alpha_composite(e, (int(W / 2 - e.width / 2), int(cy - (y0 + y1) / 2)))
+    def slamsc(t, t0, big=2.4):
+        dt = t - t0
+        if dt < 0: return 0
+        return big - (big - 1) * min(1, dt / 0.12)
+    def img(fr, t, cy, sc):
+        # ペコちゃん → くるっと → シャインマスカット
+        if t < 0.15: return
+        if t < 0.7: place(fr, TRIO, W / 2, cy, sc * max(0.01, min(1, (t - 0.15) / 0.12) * 1))
+        elif t < 0.95:
+            k = (t - 0.7) / 0.25; el = TRIO if k < 0.5 else HAAGEN; sx = abs(1 - 2 * k)
+            e = el.resize((max(2, int(el.width * sc * sx)), int(el.height * sc)), Image.LANCZOS)
+            fr.alpha_composite(e, (int(W / 2 - e.width / 2), int(cy - e.height / 2)))
+        else: place(fr, HAAGEN, W / 2, cy, sc)
+    def vA(t):   # 上：ペコちゃんで／真ん中：写真／下：稼いでみた！ → 上にシャインマスカット代がボン
+        fr = OPEN_BG.copy().convert('RGBA')
+        put(fr, P1, 300, slamsc(t, 0.0, 1.4))
+        img(fr, t, 910, 0.86)
+        put(fr, K1, 1340, slamsc(t, 0.1, 1.4))
+        put(fr, SM1, 475, slamsc(t, 1.0, 1.35))
+        return fr
+    def vB(t):   # 写真が上、ペコちゃんで＋稼いでみた！が下 → 真ん中にシャインマスカット代 2行でドーン
+        fr = OPEN_BG.copy().convert('RGBA')
+        put(fr, P1, 300, slamsc(t, 0.0, 1.4))
+        img(fr, t, 650, 0.72)
+        put(fr, SMa, 1020, slamsc(t, 1.0, 1.25))
+        put(fr, SMb, 1235, slamsc(t, 1.1, 1.25))
+        put(fr, K1, 1460, slamsc(t, 0.1, 1.4))
+        return fr
+    def vC(t):   # ペコちゃんで／稼いでみた！を先に出して、シャインマスカット代 2行を画面いっぱいに → 写真は小さく下に
+        fr = OPEN_BG.copy().convert('RGBA')
+        put(fr, P1, 290, slamsc(t, 0.0, 1.4))
+        put(fr, SMa, 475, slamsc(t, 0.9, 1.25))
+        put(fr, SMb, 690, slamsc(t, 1.0, 1.25))
+        img(fr, t, 1085, 0.64)
+        put(fr, K1, 1460, slamsc(t, 0.1, 1.4))
+        return fr
+    tw, th = 270, 480
+    times = [0.3, 0.8, 1.1, 2.5]
+    names = [('A', vA, 'シャインマスカット代を上にボン（1行）'), ('B', vB, '写真の下にシャインマスカット代を2行でドーン'), ('C', vC, 'シャインマスカット代を画面いっぱい2行、写真は小さく')]
+    bd = Image.new('RGB', (tw * 4 + 50 + 20, (th + 90) * 3 + 110), (250, 246, 248)); dd = ImageDraw.Draw(bd)
+    ft = ImageFont.truetype('noto-900.ttf', 38); fs = ImageFont.truetype('noto-700.ttf', 24)
+    dd.text((20, 25), '最初の画面 3案（シャインマスカット代を あとからボン）', font=ft, fill=(60, 40, 50))
+    for r, (nm, fn_, desc) in enumerate(names):
+        y = 100 + r * (th + 90)
+        dd.text((20, y), f'{nm}案：{desc}', font=fs, fill=(200, 40, 100))
+        for c, tt in enumerate(times):
+            im_ = fn_(tt).convert('RGB').resize((tw, th))
+            x = 20 + c * (tw + 10); bd.paste(im_, (x, y + 36))
+            dd.text((x + 4, y + 36 + th + 4), f'{tt}秒', font=fs, fill=(150, 120, 130))
+    o = '/home/user/-/company/videos/絵コンテ_最初の画面3案_ペコちゃん.jpg'
+    bd.save(o, quality=92); print(o); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'talk':
     o = '/home/user/-/company/videos/絵コンテ_親子の掛け合い_値札入り.jpg'
     talk_frame(3.0).save(o, quality=92); print(o); sys.exit()
