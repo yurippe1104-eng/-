@@ -3,7 +3,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
 U = '/root/.claude/uploads/9d075f31-d237-53b4-b8b2-c8963c2f70e1/'
-OUT = '/home/user/-/company/videos/交換シリーズ_ちいかわ990円_ハーゲンダッツ.mp4'
+import sys
+VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
+OUT = {'A': '/home/user/-/company/videos/交換シリーズ_ちいかわでハーゲンダッツ_バーン版.mp4',
+       'B': '/home/user/-/company/videos/ちいかわわらしべ長者_第1話.mp4',
+       'C': '/home/user/-/company/videos/交換シリーズ_おうちにちいかわない_版.mp4'}[VAR]
 MARU = 'maru-ja.ttf'
 NAVY, BLUE, RED = (24, 40, 110), (40, 110, 230), (225, 20, 50)
 PINK, DPINK, TXT = (255, 140, 180), (235, 70, 130), (95, 60, 75)
@@ -231,25 +235,33 @@ def _view(z, cx, cy):
     return shelf.resize((W, H), Image.BICUBIC, box=(l, tp, l + cw, tp + ch))
 
 def open_frame(t):
-    i = min(len(VF) - 1, int(t * 30))
-    fr = VF[i].convert('RGBA')
+    fr = OPEN_BG.copy().convert('RGBA')
     shake = 10 * np.sin(t * 60) * max(0, 1 - t / 0.3)
-    place(fr, OPEN_STORE, W / 2 + shake, 200, 1.5 - 0.5 * min(1, t / 0.15))
-    # ちいかわがポーンと飛び出す
-    if t >= 0.12:
-        k = (t - 0.12) / 0.35
-        sc = _back(k) if k < 1 else 1 + 0.03 * np.sin((t - 0.47) * 8)
-        y = 1480 - 160 * np.sin(np.pi * min(1, k)) * (1 - min(1, k))
-        place(fr, TRIO, W / 2, y, max(0.01, sc) * 0.82)
-    k2 = (t - 0.55) / 0.4
-    bump = 1 + 0.1 * np.sin(np.pi * k2) if 0 <= k2 <= 1 else 1.0
-    place(fr, OPEN_A, W / 2, 1060, pop(t, 0.4, .25))
-    place(fr, OPEN_A2, W / 2, 1210, pop(t, 0.5, .25) * bump)
-    if 0.55 <= t <= 1.5:
+    place(fr, O_TOP, W / 2 + shake, 200, 1.4 - 0.4 * min(1, t / 0.15))
+    if VAR == 'B':
+        place(fr, O_BIG, W / 2, 360, pop(t, 0.05, .22))
+    # ちいかわがポーンと出る
+    k = (t - 0.05) / 0.3
+    if k > 0:
+        place(fr, TRIO, W / 2, 620 if VAR == 'B' else 560, max(0.01, _back(k)) * 0.78)
+    # ハーゲンダッツがバーン（大きく落ちてきてドンッ）
+    if t >= 0.45:
+        dt = t - 0.45
+        sc = 1.8 - 0.8 * min(1, dt / 0.14)
+        sh = 16 * np.exp(-dt * 14) * np.sin(dt * 80) if dt > 0.14 else 0
+        place(fr, HAAGEN, W / 2 + sh, 1080, sc * 0.95)
+        if 0.14 < dt < 0.22:
+            fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (dt - 0.14) / 0.08)))))
+    if VAR != 'B':
+        place(fr, O_BIG, W / 2, 1400, pop(t, 0.7, .22))
+        place(fr, O_BIG2, W / 2, 1560, pop(t, 0.8, .22))
+    else:
+        place(fr, O_BIG2, W / 2, 1450, pop(t, 0.7, .22))
+    if 0.7 <= t <= 1.5:
         d = ImageDraw.Draw(fr)
-        for dx, dy, d0 in [(-470, 1400, .55), (470, 1380, .7), (440, 1600, .85), (-440, 1620, 1.0)]:
+        for dx, dy, d0 in [(-470, 900, .7), (470, 880, .82), (440, 1240, .95), (-440, 1260, 1.05)]:
             a_ = (t - d0) / .45
-            if 0 <= a_ <= 1: sparkle(d, W / 2 + dx, dy, 50 * np.sin(np.pi * a_), (255, 240, 120))
+            if 0 <= a_ <= 1: sparkle(d, W / 2 + dx, dy, 50 * np.sin(np.pi * a_), (255, 220, 60))
     return fr.convert('RGB')
 
 def end_frame(t):
@@ -321,14 +333,14 @@ sold = fit_with_blur_bg(load('sold.jpg'))
 calc = fit_with_blur_bg(load('calc.jpg'))
 end = endcard()
 END_BG = polka()
-END_T1 = pill('おうちに眠ってない？', 60, (255, 255, 255), TXT, pad=(50, 16))
-END_T2 = fitw(big_text('ゲーセンのぬいぐるみ', 100, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
-END_PILL = pill('あったらコメントで教えてね', 56, (255, 255, 255), RED, icon=True)
+END_T1 = pill('おうちに眠ってない？' if VAR != 'B' else '次は何に変わる？', 60, (255, 255, 255), TXT, pad=(50, 16))
+END_T2 = fitw(big_text('ゲーセンのぬいぐるみ' if VAR != 'B' else '第2話もお楽しみに', 100, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
+END_PILL = pill('あったらコメントで教えてね' if VAR != 'B' else '何になると思う？コメントしてね', 52, (255, 255, 255), RED, icon=True)
 _f = three_src.crop((330, 150, 820, 640)).resize((380, 380), Image.LANCZOS)
 _m = Image.new('L', (380, 380), 0); ImageDraw.Draw(_m).ellipse((0, 0, 379, 379), fill=255)
 END_FACE = Image.new('RGBA', (420, 420), (0, 0, 0, 0)); _d = ImageDraw.Draw(END_FACE)
 _d.ellipse((0, 0, 419, 419), fill=PINK); _d.ellipse((10, 10, 409, 409), fill=(255, 255, 255)); END_FACE.paste(_f, (20, 20), _m)
-END_FOLLOW = pill('ハーゲンダッツになるかも？ フォローしてね', 46, RED, (255, 255, 255), pad=(50, 24))
+END_FOLLOW = pill('フォローして続きを見てね' if VAR == 'B' else 'ハーゲンダッツになるかも？ フォローしてね', 46, RED, (255, 255, 255), pad=(50, 24))
 _nf = ImageFont.truetype(MARU, 48)
 END_NAME = Image.new('RGBA', (600, 90), (0, 0, 0, 0))
 ImageDraw.Draw(END_NAME).text((300, 45), '◆ ジャンク姉さん ◆', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
@@ -345,16 +357,31 @@ def store_card(path, box, width=960):
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=24, fill=255)
     card.paste(im, (pad, pad), m)
     return card
-OPEN_STORE = pill('このハーゲンダッツ', 72, (255, 255, 255), TXT, pad=(56, 18))
 TRIO = fitw(Image.open('trio_sticker.png').convert('RGBA'), W - 60)
-OPEN_A = fitw(big_text('ちいかわのぬいぐるみで', 120, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
-OPEN_A2 = fitw(big_text('買いました！', 160, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
-OPEN_B = None
-OPEN_B2 = None
-AHA_1 = pill('この937円に', 66, (255, 255, 255), TXT, pad=(56, 18))
-AHA_2 = pill('おさいふから142円たして', 60, (255, 255, 255), TXT, pad=(56, 18))
+def _card(im, width=900):
+    im = im.resize((width, int(im.height * width / im.width)), Image.LANCZOS)
+    c = Image.new('RGBA', (im.width + 40, im.height + 46), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
+    d.rounded_rectangle((14, 22, im.width + 34, im.height + 42), radius=40, fill=(0, 0, 0, 90))
+    d.rounded_rectangle((0, 0, im.width + 20, im.height + 20), radius=40, fill=(255, 255, 255))
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=30, fill=255)
+    c.paste(im, (10, 10), m); return c
+HAAGEN = _card(Image.open('vf/060.jpg').convert('RGB').crop((60, 560, 880, 1030)))
+_pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
+_rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
+if VAR == 'A':
+    O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
+    O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
+elif VAR == 'B':
+    O_TOP = pill('ちいかわ わらしべ長者 第1話', 60, RED, (255, 255, 255), pad=(56, 18))
+    O_BIG = fitw(big_text('330円のちいかわが', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツに！', 130, **_rd))
+else:
+    O_TOP = pill('おうちに眠ってない？', 66, (255, 255, 255), TXT, pad=(56, 18))
+    O_BIG = fitw(big_text('ゲーセンのちいかわ', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツになるかも', 100, **_rd))
+OPEN_BG = polka()
+AHA_1 = pill('この937円で', 66, (255, 255, 255), TXT, pad=(56, 18))
+AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
 AHA_3 = fitw(big_text('ハーゲンダッツ6個入り', 110, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
-AHA_4 = fitw(big_text('ゲット！', 190, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
+AHA_4 = fitw(big_text('変身！' if VAR == 'B' else 'ゲット！', 190, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
 
 # 写真の上での注目点（画面座標）: ズームの中心
 def to_screen(src_size, pt):
