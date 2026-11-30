@@ -8,7 +8,7 @@ VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
 OUT = {'A': '/home/user/-/company/videos/交換シリーズ_ちいかわでハーゲンダッツ_バーン版.mp4',
        'B': '/home/user/-/company/videos/ちいかわわらしべ長者_第1話.mp4',
        'C': '/home/user/-/company/videos/交換シリーズ_おうちにちいかわない_版.mp4'}[VAR]
-MARU = 'maru-ja.ttf'
+MARU = 'noto-700.ttf'
 NAVY, BLUE, RED = (24, 40, 110), (40, 110, 230), (225, 20, 50)
 PINK, DPINK, TXT = (255, 140, 180), (235, 70, 130), (95, 60, 75)
 
@@ -45,7 +45,7 @@ def bubble(lines, size=70, accent=None):
     """aiboのときと同じ、白い吹き出しのテロップ（accent の行は赤で大きく）"""
     f = ImageFont.truetype(MARU, size)
     fa = ImageFont.truetype(MARU, int(size * 1.35))
-    fn = ImageFont.truetype('dela-ja.ttf', int(size * 1.75))
+    fn = ImageFont.truetype('noto-900.ttf', int(size * 1.75))
     import re as _re
     fonts = [fn if _re.search(r'[0-9]', t) else (fa if i == accent else f) for i, t in enumerate(lines)]
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
@@ -90,7 +90,7 @@ def endcard():
 
 
 
-DELA = 'dela-ja.ttf'
+DELA = 'noto-900.ttf'
 
 def big_text(text, size, grad=((255, 255, 235), (255, 225, 50), (255, 160, 0)), outline=(215, 40, 40)):
     f = ImageFont.truetype(DELA, size)
@@ -191,7 +191,7 @@ def profit_frame(t):
         card = Image.new('RGBA', (900, 560), (0, 0, 0, 0)); d = ImageDraw.Draw(card)
         d.rounded_rectangle((0, 0, 899, 559), radius=48, fill=(255, 255, 255, 250), outline=PINK, width=8)
         f = ImageFont.truetype(MARU, 54)
-        fv = ImageFont.truetype('dela-ja.ttf', 66)
+        fv = ImageFont.truetype('noto-900.ttf', 66)
         for i, (lab, val, col) in enumerate(CARD_ROWS):
             a = min(1, max(0, (t - (0.35 + 0.28 * i)) / 0.2))
             if a <= 0: continue
@@ -443,7 +443,7 @@ segs = [
     (1.5, 4.0, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
         bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', 'ちいかわ発見'], 60, accent=2), 1380),
     (4.0, 6.6, three, 1.0, 1.15, (W/2, H/2), three_c,
-        bubble(['温泉地限定の', 'ちいかわたち', '1つ330円'], 60, accent=1), 1380),
+        bubble(['ちいかわの', 'ぬいぐるみ', '1つ330円'], 60, accent=1), 1380),
     (6.6, 8.8, three, 1.0, 1.3, three_c, tag_c,
         bubble(['3つそろえて', '990円'], 66), 1380),
     (8.8, 11.2, sold, 1.0, 1.1, (W/2, H/2), sold_c,

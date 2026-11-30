@@ -3,10 +3,13 @@
 
 | 字体 | ファイル | 用途 | ライセンス |
 |---|---|---|---|
+| **Noto Sans JP Black（ノトサンズ 太）※今の基本** | fonts/NotoSansJP-Black_ja.ttf | 数字・特大の文字・強調 | SIL Open Font License（無料・商用OK） |
+| **Noto Sans JP Bold（ノトサンズ）※今の基本** | fonts/NotoSansJP-Bold_ja.ttf | 吹き出しのテロップ・ふだんの文字 | SIL Open Font License（無料・商用OK） |
 | Dela Gothic One（デラゴシック） | fonts/DelaGothicOne_ja.ttf | 数字・特大の文字・強調（「8,700円で売れた！」など） | SIL Open Font License（無料・商用OK） |
 | M PLUS Rounded 1c ExtraBold（エムプラス丸ゴシック） | fonts/MPLUSRounded1c-ExtraBold_ja.ttf | 吹き出しのテロップ・ふだんの文字 | SIL Open Font License（無料・商用OK） |
 
 ## 見た目のルール
+- 【2026-11-30 社長の希望】ペトッとした丸い字ではなく、はっきりした字体（Noto Sans JP）を基本にする。デラゴシック・丸ゴシックは前の回で使っていたもの
 - 数字：Dela Gothic One、赤（230,0,30）＋白いふち、特大
 - テロップ：丸ゴシック、白い吹き出し、ふちの色は回のテーマ色（キティ＝ピンク、ピカチュウ＝黄、家電＝青）
 - 大事な言葉だけ色を変えて大きく
