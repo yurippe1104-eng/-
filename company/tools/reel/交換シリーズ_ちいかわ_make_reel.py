@@ -306,23 +306,38 @@ ARROW = _arrow()
 
 def open_frame_A(t):
     fr = OPEN_BG.copy().convert('RGBA')
-    def slam(el, x, y, t0, base=1.0):
+    def burst(x, y, t0, r0, r1, col):
+        dt = t - t0
+        if dt < 0.1: return
+        k = min(1, (dt - 0.1) / 0.25)
+        lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+        for i in range(0, 360, 15):
+            a = np.deg2rad(i + 7 * (i // 15 % 2))
+            ra = r0 + (r1 - r0) * k; rb = ra + 120 + 60 * (i // 15 % 2)
+            d.polygon([(x + ra * np.cos(a - .05), y + ra * np.sin(a - .05)), (x + rb * np.cos(a), y + rb * np.sin(a)),
+                       (x + ra * np.cos(a + .05), y + ra * np.sin(a + .05))], fill=col + (int(230 * (1 - 0.3 * k)),))
+        fr.alpha_composite(lay)
+    def slam(el, x, y, t0, base=1.0, big=False):
         dt = t - t0
         if dt < 0: return
-        sc = (1.9 - 0.9 * min(1, dt / 0.12)) * base
-        sh = 14 * np.exp(-(dt - 0.12) * 18) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
-        place(fr, el, x + sh, y, sc)
+        T = 0.1 if big else 0.12
+        sc = ((3.0 if big else 1.9) - (2.0 if big else 0.9) * min(1, dt / T)) * base
+        amp = 34 if big else 14
+        sh = amp * np.exp(-(dt - T) * 14) * np.sin((dt - T) * 80) if dt > T else 0
+        place(fr, el, x + sh, y + (sh * 0.5 if big else 0), sc)
+        if big and T < dt < T + 0.08:
+            fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(170 * (1 - (dt - T) / 0.08)))))
     slam(L1, W / 2, 150, 0.0)
     slam(L2, W / 2, 295, 0.08)
     slam(L3, W / 2, 435, 0.16)
-    slam(TRIO, W / 2, 710, 0.3, 0.85)                 # ① ちいかわ
+    burst(W / 2, 710, 0.3, 330, 380, (255, 120, 170))
+    slam(TRIO, W / 2, 710, 0.3, 0.85, big=True)       # ① ちいかわ バーン
     if t >= 0.55:                                      # ② 矢印
         k = min(1, (t - 0.55) / 0.15)
         a_ = ARROW.resize((ARROW.width, max(1, int(ARROW.height * k))), Image.LANCZOS)
         fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(870)))
-    slam(HAAGEN, W / 2, 1345, 0.75, 0.62)              # ③ ハーゲンダッツをドーン
-    if 0.87 < t < 0.95:
-        fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (t - 0.87) / 0.08)))))
+    burst(W / 2, 1345, 0.75, 300, 360, (255, 210, 60))
+    slam(HAAGEN, W / 2, 1345, 0.75, 0.62, big=True)    # ③ ハーゲンダッツ バーン
     if 0.6 <= t <= 1.5:
         d = ImageDraw.Draw(fr)
         for dx, dy, d0 in [(-500, 1000, .9), (500, 980, 1.0), (480, 1330, 1.08), (-480, 1350, 1.15)]:
