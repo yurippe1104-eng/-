@@ -312,15 +312,15 @@ def open_frame_A(t):
         sc = (1.9 - 0.9 * min(1, dt / 0.12)) * base
         sh = 14 * np.exp(-(dt - 0.12) * 18) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
         place(fr, el, x + sh, y, sc)
-    slam(L1, W / 2, 190, 0.0)
-    slam(L2, W / 2, 350, 0.08)
-    slam(L3, W / 2, 505, 0.16)
-    slam(TRIO, W / 2, 680, 0.3, 0.52)                 # ① ちいかわ
-    if t >= 0.55:                                      # ② 矢印がにゅっと伸びる
+    slam(L1, W / 2, 150, 0.0)
+    slam(L2, W / 2, 295, 0.08)
+    slam(L3, W / 2, 435, 0.16)
+    slam(TRIO, W / 2, 710, 0.3, 0.85)                 # ① ちいかわ
+    if t >= 0.55:                                      # ② 矢印
         k = min(1, (t - 0.55) / 0.15)
         a_ = ARROW.resize((ARROW.width, max(1, int(ARROW.height * k))), Image.LANCZOS)
-        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(835)))
-    slam(HAAGEN, W / 2, 1250, 0.75, 0.82)              # ③ ハーゲンダッツをドーン
+        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(870)))
+    slam(HAAGEN, W / 2, 1345, 0.75, 0.62)              # ③ ハーゲンダッツをドーン
     if 0.87 < t < 0.95:
         fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (t - 0.87) / 0.08)))))
     if 0.6 <= t <= 1.5:
@@ -456,7 +456,10 @@ def store_card(path, box, width=960):
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=24, fill=255)
     card.paste(im, (pad, pad), m)
     return card
-TRIO = fitw(Image.open('trio_sticker.png').convert('RGBA'), W - 60)
+from PIL import ImageEnhance as _IE
+_t = Image.open('trio_sticker.png').convert('RGBA'); _a = _t.split()[3]
+_t = _IE.Contrast(_IE.Color(_t.convert('RGB')).enhance(1.45)).enhance(1.12).convert('RGBA'); _t.putalpha(_a)
+TRIO = fitw(_t, W - 60)
 def _card(im, width=900):
     im = im.resize((width, int(im.height * width / im.width)), Image.LANCZOS)
     c = Image.new('RGBA', (im.width + 40, im.height + 46), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
@@ -464,7 +467,7 @@ def _card(im, width=900):
     d.rounded_rectangle((0, 0, im.width + 20, im.height + 20), radius=40, fill=(255, 255, 255))
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=30, fill=255)
     c.paste(im, (10, 10), m); return c
-HAAGEN = _card(yummy(Image.open('vfb/060.jpg').convert('RGB')).crop((60, 560, 880, 1030)))
+HAAGEN = _card(Image.open('hd_box.png').convert('RGB'))
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
@@ -546,13 +549,15 @@ segs = [
         rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', [('ちいかわ発見！', 'p')]], 58), 1380),
     (4.0, 6.6, three, 1.0, 1.2, (W/2, H/2), three_c,
         rich_bubble([[('1つ', 's'), ('330円', 'm')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
-    (6.6, 9.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
+    (6.6, 9.2, three, 1.2, 1.35, three_c, three_c,
+        rich_bubble(['なんで売れるの？', [('温泉地限定', 'p')], 'しかも3人そろって コンプリート'], 54), 1380),
+    (9.2, 11.6, sold, 1.0, 1.1, (W/2, H/2), sold_c,
         rich_bubble([[('3つまとめて', 'm')], [('2,380円', 'b')], [('売れました！', 'm')]], 72), 1420),
-    (9.0, 12.4, 'PROFIT'),
-    (12.4, 16.2, 'AHA'),
-    (16.2, 19.8, 'END'),
+    (11.6, 15.0, 'PROFIT'),
+    (15.0, 18.8, 'AHA'),
+    (18.8, 22.4, 'END'),
 ]
-TOTAL = 19.8
+TOTAL = 22.4
 STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
