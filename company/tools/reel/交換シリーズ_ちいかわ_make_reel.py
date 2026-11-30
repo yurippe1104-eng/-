@@ -435,6 +435,10 @@ close = shelf
 bintag = fit_with_blur_bg(load('bin_tag.jpg'))
 three_src = load('three.jpg')
 three = fit_with_blur_bg(three_src)
+bin2 = fit_with_blur_bg(load('bin_tag.jpg'))
+tagc_src = load('tag_white.jpg')
+tagc = tagc_src.resize((W, W)).crop((0, 0, W, W))
+_tw = Image.new('RGB', (W, H), 'white'); _tw.paste(tagc, (0, (H - W) // 2)); tagc = _tw
 sold = fit_with_blur_bg(load('sold.jpg'))
 calc = fit_with_blur_bg(load('calc.jpg'))
 end = endcard()
@@ -532,6 +536,9 @@ def to_screen(src_size, pt):
 shelf_c = to_screen((1170, 1558), (420, 1250))    # カゴのちいかわ
 tag_c = to_screen((1170, 791), (585, 260))         # 3つの値札
 three_c = to_screen((1170, 791), (585, 450))
+bin2_c = to_screen((1170, 1558), (330, 700))
+price_c = (W / 2 + (320 - 300) * W / 600, H / 2 + (375 - 300) * W / 600)
+limit_c = (W / 2 + (160 - 300) * W / 600, H / 2 + (140 - 300) * W / 600)
 sold_c = to_screen((1110, 1684), (555, 520))
 calc_c = to_screen((1170, 1620), (585, 1300))
 
@@ -580,20 +587,22 @@ def animate_caption(fr, tel, dt, ty, style):
 
 segs = [
     (0.0, 2.0, 'OPEN'),
-    (2.0, 4.5, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
-        rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', [('ちいかわ発見！', 'p')]], 58), 1380),
-    (4.5, 7.1, three, 1.0, 1.2, (W/2, H/2), three_c,
+    (2.0, 4.3, bin2, 1.0, 1.25, (W/2, H/2), bin2_c,
+        rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに…'], 60), 1380),
+    (4.3, 6.6, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
+        rich_bubble([[('ちいかわ発見！', 'p')]], 60), 1380),
+    (6.6, 9.0, tagc, 1.0, 1.35, (W/2, H/2), price_c,
         rich_bubble([[('1つ', 's'), ('330円', 'm')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
-    (7.1, 9.7, three, 1.2, 1.35, three_c, three_c,
+    (9.0, 11.6, tagc, 1.35, 1.6, price_c, limit_c,
         rich_bubble(['なんで売れるの？', [('温泉地限定', 'p')], 'しかも3人そろって コンプリート'], 54), 1380),
-    (9.7, 12.1, sold, 1.0, 1.1, (W/2, H/2), sold_c,
+    (11.6, 14.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
         rich_bubble([[('3つまとめて', 'm')], [('2,380円', 'b')], [('売れました！', 'm')]], 72), 1420),
-    (12.1, 15.5, 'PROFIT'),
-    (15.5, 19.3, 'AHA'),
-    (19.3, 22.9, 'END'),
+    (14.0, 17.4, 'PROFIT'),
+    (17.4, 21.2, 'AHA'),
+    (21.2, 24.8, 'END'),
 ]
 LY, TS, HS, ARROW_S = _layout()
-TOTAL = 22.9
+TOTAL = 24.8
 STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
@@ -638,6 +647,21 @@ def render_seg(seg, t, no_tel=False):
     return np.array(fr)
 
 import os
+if len(sys.argv) > 2 and sys.argv[2] == 'board':
+    picks = [(0.0, 2.0, 1.6)] + [(sg[0], sg[1], sg[0] + (sg[1] - sg[0]) * 0.7) for sg in segs[1:]]
+    names = ['最初（つかみ）', 'カゴ', 'ちいかわ発見', '値札：330円・990円', '売れる理由', '2,380円で売れた', '利益 937円', 'ハーゲンダッツ', '最後（コメント）']
+    tw, th = 300, 533
+    bd = Image.new('RGB', (tw * 5 + 60, (th + 80) * 2 + 120), (250, 246, 248)); dd = ImageDraw.Draw(bd)
+    ft = ImageFont.truetype('noto-900.ttf', 40); fs = ImageFont.truetype('noto-700.ttf', 22)
+    dd.text((30, 30), '絵コンテ：' + {'A': 'ちいかわで ハーゲンダッツ代 稼いでみた', 'B': 'ちいかわ わらしべ長者', 'C': 'おうちに眠ってない？ ちいかわ'}[VAR], font=ft, fill=(60, 40, 50))
+    for i, (s0_, s1_, tt) in enumerate(picks):
+        im_ = Image.fromarray(render_seg(segs[i], tt)).resize((tw, th))
+        x = 10 + (i % 5) * (tw + 10); y = 110 + (i // 5) * (th + 80)
+        bd.paste(im_, (x, y))
+        dd.text((x + 4, y + th + 8), f'{i + 1}. {names[i]}', font=fs, fill=(60, 40, 50))
+        dd.text((x + 4, y + th + 40), f'{s0_:.1f}〜{s1_:.1f}秒', font=fs, fill=(150, 120, 130))
+    bout = OUT.replace('/videos/', '/videos/絵コンテ_').replace('.mp4', '.jpg')
+    bd.save(bout, quality=92); print(bout); sys.exit()
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                          '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
