@@ -339,7 +339,7 @@ def open_frame_A(t):
     return fr.convert('RGB')
 
 def open_frame(t):
-    if VAR == 'A': return open_frame_A(t)
+    return open_frame_A(t)
     fr = OPEN_BG.copy().convert('RGBA')
     shake = 10 * np.sin(t * 60) * max(0, 1 - t / 0.3)
     place(fr, O_TOP, W / 2 + shake, 200, 1.4 - 0.4 * min(1, t / 0.15))
@@ -485,9 +485,15 @@ if VAR == 'A':
     O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
     O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
 elif VAR == 'B':
+    L1 = fitw(big_text('ちいかわ わらしべ長者', 100, **_pk))
+    L2 = fitw(big_text('330円のちいかわが', 150, **_rd), W - 30)
+    L3 = fitw(big_text('ハーゲンダッツに！', 115, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT))
     O_TOP = pill('ちいかわ わらしべ長者', 60, RED, (255, 255, 255), pad=(56, 18))
     O_BIG = fitw(big_text('330円のちいかわが', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツに！', 130, **_rd))
 else:
+    L1 = fitw(big_text('おうちに眠ってない？', 105, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT))
+    L2 = fitw(big_text('ちいかわのぬいぐるみ', 150, **_pk), W - 30)
+    L3 = fitw(big_text('おやつ代になるかも！', 110, **_rd))
     O_TOP = fitw(big_text('おうちに眠ってない？', 110, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
     O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('おやつ代になるかも！', 120, **_rd))
 OPEN_BG = polka()
