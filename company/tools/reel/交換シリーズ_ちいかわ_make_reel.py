@@ -50,7 +50,7 @@ def rich_bubble(lines, size=60):
         parts = [(ln, 's')] if isinstance(ln, str) else ln
         segs_ = []
         for t, kd in parts:
-            fo = fb if kd == 'b' else fs
+            fo = fb if kd in ('b', 'p') else fs
             bb = d0.textbbox((0, 0), t, font=fo, anchor='ls')
             segs_.append((t, kd, fo, bb))
         w = sum(b[2] - b[0] for *_, b in segs_) + 12 * (len(segs_) - 1)
@@ -66,7 +66,9 @@ def rich_bubble(lines, size=60):
     for segs_, w, asc, desc in rows:
         x = 6 + (bw - w) / 2; y += asc
         for t, kd, fo, b in segs_:
-            if kd == 'b':
+            if kd == 'p':
+                d.text((x - b[0], y), t, font=fo, fill=DPINK, anchor='ls', stroke_width=3, stroke_fill=(255, 255, 255))
+            elif kd == 'b':
                 d.text((x - b[0], y), t, font=fo, fill=RED, anchor='ls', stroke_width=3, stroke_fill=(255, 255, 255))
             else:
                 d.text((x - b[0], y), t, font=fo, fill=TXT, anchor='ls')
@@ -267,24 +269,38 @@ def _view(z, cx, cy):
     l = min(max(cx - cw / 2, 0), W - cw); tp = min(max(cy - ch / 2, 0), H - ch)
     return shelf.resize((W, H), Image.BICUBIC, box=(l, tp, l + cw, tp + ch))
 
+def place_xy(fr, el, cx, cy, sx, sy, rot=0):
+    if sx <= 0.01 or sy <= 0.01: return
+    e = el.resize((max(1, int(el.width * sx)), max(1, int(el.height * sy))), Image.LANCZOS)
+    if abs(rot) > 0.1: e = e.rotate(rot, resample=Image.BICUBIC, expand=True)
+    fr.alpha_composite(e, (int(cx - e.width / 2), int(cy - e.height / 2)))
+
+def boing(dt, land=0.0):
+    """ビヨーン：伸びて→つぶれて→ぷるぷる"""
+    if dt < 0: return 0, 0, 0
+    if dt < 0.18:
+        k = dt / 0.18
+        return 0.4 + 0.6 * k, 0.4 + 0.9 * k, -260 * (1 - k) ** 2
+    d = dt - 0.18
+    w = np.exp(-d * 5) * np.sin(d * 26)
+    sx = 1 + 0.22 * w; sy = 1 - 0.22 * w
+    sx *= 1 + 0.025 * np.sin(dt * 7); sy *= 1 + 0.025 * np.sin(dt * 7 + 1.5)
+    return sx, sy, 0
+
 def open_frame(t):
     fr = OPEN_BG.copy().convert('RGBA')
     shake = 10 * np.sin(t * 60) * max(0, 1 - t / 0.3)
     place(fr, O_TOP, W / 2 + shake, 200, 1.4 - 0.4 * min(1, t / 0.15))
     if VAR == 'B':
         place(fr, O_BIG, W / 2, 360, pop(t, 0.05, .22))
-    # ちいかわがポーンと出る
-    k = (t - 0.05) / 0.3
-    if k > 0:
-        place(fr, TRIO, W / 2, 620 if VAR == 'B' else 560, max(0.01, _back(k)) * 0.78)
-    # ハーゲンダッツがバーン（大きく落ちてきてドンッ）
-    if t >= 0.45:
-        dt = t - 0.45
-        sc = 1.8 - 0.8 * min(1, dt / 0.14)
-        sh = 16 * np.exp(-dt * 14) * np.sin(dt * 80) if dt > 0.14 else 0
-        place(fr, HAAGEN, W / 2 + sh, 1080, sc * 0.95)
-        if 0.14 < dt < 0.22:
-            fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (dt - 0.14) / 0.08)))))
+    # ちいかわがビヨーン
+    sx, sy, oy = boing(t - 0.05)
+    place_xy(fr, TRIO, W / 2, (620 if VAR == 'B' else 560) + oy, sx * 0.8, sy * 0.8, rot=4 * np.sin(t * 9))
+    # ハーゲンダッツがビヨーン（落ちてきてつぶれて、ぷるぷる）
+    sx, sy, oy = boing(t - 0.4)
+    place_xy(fr, HAAGEN, W / 2, 1080 + oy, sx * 0.95, sy * 0.95, rot=-3 * np.sin(t * 8 + 1))
+    if 0.58 < t < 0.66:
+        fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(140 * (1 - (t - 0.58) / 0.08)))))
     if VAR != 'B':
         place(fr, O_BIG, W / 2, 1400, pop(t, 0.7, .22))
         place(fr, O_BIG2, W / 2, 1560, pop(t, 0.8, .22))
@@ -474,7 +490,7 @@ def animate_caption(fr, tel, dt, ty, style):
 segs = [
     (0.0, 1.5, 'OPEN'),
     (1.5, 4.0, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
-        rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', 'ちいかわ発見'], 60), 1380),
+        rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', [('ちいかわ発見！', 'p')]], 58), 1380),
     (4.0, 6.6, three, 1.0, 1.2, (W/2, H/2), three_c,
         rich_bubble([[('1つ', 's'), ('330円', 'b')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
     (6.6, 9.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
@@ -506,6 +522,16 @@ def render_seg(seg, t, no_tel=False):
     l = min(max(cx - cw / 2, 0), W - cw)
     tp = min(max(cy - ch / 2, 0), H - ch)
     fr = img.resize((W, H), Image.BICUBIC, box=(l, tp, l + cw, tp + ch))
+    if seg[2] is sold and not no_tel:
+        fr = fr.convert('RGBA'); d = ImageDraw.Draw(fr); rng = np.random.default_rng(7)
+        for j in range(40):
+            x0 = rng.uniform(0, W); sp = rng.uniform(500, 900); ph = rng.uniform(0, 0.6)
+            y = -50 + (t - s0 - ph) * sp
+            if 0 < y < H:
+                c = [(255, 120, 170), (255, 210, 60), (120, 200, 255), (255, 255, 255)][j % 4]
+                xx = x0 + 30 * np.sin((t - s0) * 6 + j)
+                d.rectangle((xx, y, xx + 16, y + 26), fill=c)
+        fr = fr.convert('RGB')
     if tel is not None and not no_tel:
         fr = fr.convert('RGBA')
         animate_caption(fr, tel, t - s0, ty, CAP_STYLE.get(s0, 'pop'))
