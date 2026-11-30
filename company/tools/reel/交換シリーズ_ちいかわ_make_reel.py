@@ -43,14 +43,15 @@ def fit_with_blur_bg(img):
 
 def rich_bubble(lines, size=60):
     fs = ImageFont.truetype('noto-700.ttf', size)
-    fb = ImageFont.truetype('noto-900.ttf', int(size * 2.0))
+    fb = ImageFont.truetype('noto-900.ttf', int(size * 2.3))
+    fm = ImageFont.truetype('noto-900.ttf', int(size * 1.3))
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
     rows = []
     for ln in lines:
         parts = [(ln, 's')] if isinstance(ln, str) else ln
         segs_ = []
         for t, kd in parts:
-            fo = fb if kd in ('b', 'p') else fs
+            fo = fb if kd in ('b', 'p') else (fm if kd == 'm' else fs)
             bb = d0.textbbox((0, 0), t, font=fo, anchor='ls')
             segs_.append((t, kd, fo, bb))
         w = sum(b[2] - b[0] for *_, b in segs_) + 12 * (len(segs_) - 1)
@@ -66,7 +67,9 @@ def rich_bubble(lines, size=60):
     for segs_, w, asc, desc in rows:
         x = 6 + (bw - w) / 2; y += asc
         for t, kd, fo, b in segs_:
-            if kd == 'p':
+            if kd == 'm':
+                d.text((x - b[0], y), t, font=fo, fill=TXT, anchor='ls')
+            elif kd == 'p':
                 d.text((x - b[0], y), t, font=fo, fill=DPINK, anchor='ls', stroke_width=3, stroke_fill=(255, 255, 255))
             elif kd == 'b':
                 d.text((x - b[0], y), t, font=fo, fill=RED, anchor='ls', stroke_width=3, stroke_fill=(255, 255, 255))
@@ -243,7 +246,13 @@ def profit_frame(t):
     if t > 1.35:
         place(fr, LABEL_P, W / 2, 1165, pop(t, 1.35))
         val = int(round(937 * (1 - (1 - k) ** 3)))
-        place(fr, big_text(f'{val:,}円', 190), W / 2, 1370, pop(t, 1.45, .3))
+        dt = t - 1.45
+        if dt >= 0:
+            sc = 2.2 - 1.2 * min(1, dt / 0.12)
+            sh = 18 * np.exp(-(dt - 0.12) * 16) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
+            place(fr, big_text('937円', 230), W / 2 + sh, 1380, sc)
+            if 0.12 < dt < 0.2:
+                fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(160 * (1 - (dt - 0.12) / 0.08)))))
     if t > 2.3:
         place(fr, STAMP, 880, 1150, pop(t, 2.3, .3) * 0.85)
     return fr.convert('RGB')
@@ -276,16 +285,14 @@ def place_xy(fr, el, cx, cy, sx, sy, rot=0):
     fr.alpha_composite(e, (int(cx - e.width / 2), int(cy - e.height / 2)))
 
 def boing(dt, land=0.0):
-    """ビヨーン：伸びて→つぶれて→ぷるぷる"""
+    """ボーン：大きく出て、ドンッと止まる（ぷるぷるしない）"""
     if dt < 0: return 0, 0, 0
-    if dt < 0.18:
-        k = dt / 0.18
-        return 0.4 + 0.6 * k, 0.4 + 0.9 * k, -260 * (1 - k) ** 2
-    d = dt - 0.18
-    w = np.exp(-d * 5) * np.sin(d * 26)
-    sx = 1 + 0.22 * w; sy = 1 - 0.22 * w
-    sx *= 1 + 0.025 * np.sin(dt * 7); sy *= 1 + 0.025 * np.sin(dt * 7 + 1.5)
-    return sx, sy, 0
+    if dt < 0.12:
+        k = dt / 0.12; sc = 1.9 - 0.9 * k
+        return sc, sc, 0
+    d = dt - 0.12
+    sh = 1 + 0.06 * np.exp(-d * 30) * np.cos(d * 60)
+    return sh, sh, 0
 
 def open_frame(t):
     fr = OPEN_BG.copy().convert('RGBA')
@@ -295,10 +302,10 @@ def open_frame(t):
         place(fr, O_BIG, W / 2, 360, pop(t, 0.05, .22))
     # ちいかわがビヨーン
     sx, sy, oy = boing(t - 0.05)
-    place_xy(fr, TRIO, W / 2, (620 if VAR == 'B' else 560) + oy, sx * 0.8, sy * 0.8, rot=4 * np.sin(t * 9))
+    place_xy(fr, TRIO, W / 2, (620 if VAR == 'B' else 560) + oy, sx * 0.8, sy * 0.8)
     # ハーゲンダッツがビヨーン（落ちてきてつぶれて、ぷるぷる）
     sx, sy, oy = boing(t - 0.4)
-    place_xy(fr, HAAGEN, W / 2, 1080 + oy, sx * 0.95, sy * 0.95, rot=-3 * np.sin(t * 8 + 1))
+    place_xy(fr, HAAGEN, W / 2, 1080 + oy, sx * 0.95, sy * 0.95)
     if 0.58 < t < 0.66:
         fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(140 * (1 - (t - 0.58) / 0.08)))))
     if VAR != 'B':
@@ -431,7 +438,7 @@ elif VAR == 'B':
     O_BIG = fitw(big_text('330円のちいかわが', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツに！', 130, **_rd))
 else:
     O_TOP = pill('おうちに眠ってない？', 66, (255, 255, 255), TXT, pad=(56, 18))
-    O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツになるかも', 100, **_rd))
+    O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('おやつ代になるかも！', 120, **_rd))
 OPEN_BG = polka()
 AHA_1 = fitw(big_text('この937円で', 130, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
 AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
@@ -498,9 +505,9 @@ segs = [
     (1.5, 4.0, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
         rich_bubble(['リサイクルショップの', 'ぬいぐるみのカゴに', [('ちいかわ発見！', 'p')]], 58), 1380),
     (4.0, 6.6, three, 1.0, 1.2, (W/2, H/2), three_c,
-        rich_bubble([[('1つ', 's'), ('330円', 'b')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
+        rich_bubble([[('1つ', 's'), ('330円', 'm')], [('3つで', 's'), ('990円', 'b')]], 56), 1380),
     (6.6, 9.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
-        rich_bubble(['3つまとめて', [('2,380円', 'b')], '売れました！'], 58), 1420),
+        rich_bubble([[('3つまとめて', 'm')], [('2,380円', 'b')], [('売れました！', 'm')]], 72), 1420),
     (9.0, 12.4, 'PROFIT'),
     (12.4, 16.2, 'AHA'),
     (16.2, 19.8, 'END'),
