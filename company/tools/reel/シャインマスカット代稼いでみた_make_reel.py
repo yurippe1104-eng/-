@@ -5,7 +5,7 @@ W, H, FPS = 1080, 1920, 30
 U = '/root/.claude/uploads/9d075f31-d237-53b4-b8b2-c8963c2f70e1/'
 import sys
 VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
-OUT = {'A': '/home/user/-/company/videos/交換シリーズ_ペコちゃんでシャインマスカット.mp4',
+OUT = {'A': '/home/user/-/company/videos/シャインマスカット代稼いでみた.mp4',
        'B': '/home/user/-/company/videos/ちいかわわらしべ長者_第1話.mp4',
        'C': '/home/user/-/company/videos/交換シリーズ_おうちにちいかわない_版.mp4'}[VAR]
 MARU = 'noto-700.ttf'
@@ -205,7 +205,7 @@ def polka(c_top=(255, 244, 248), c_bot=(255, 214, 228)):
     return im
 
 PROFIT_BG = polka()
-CARD_ROWS = [('売れた値段', '2,780円', TXT), ('仕入れ（26個）', '−330円', RED), ('送料', '−160円', RED), ('手数料（10%）', '−278円', RED)]
+CARD_ROWS = [('販売価格', '2,780円', TXT), ('仕入れ', '−330円', RED), ('送料', '−160円', RED), ('手数料（10%）', '−278円', RED)]
 TITLE_P = pill('さて、利益はいくら？', 62, RED, (255, 255, 255))
 LABEL_P = pill('利益', 62, (255, 255, 255), RED, pad=(70, 18))
 STAMP = None
@@ -443,14 +443,14 @@ sold = fit_with_blur_bg(load('sold.jpg'))
 calc = fit_with_blur_bg(load('calc.jpg'))
 end = endcard()
 END_BG = polka()
-END_T1 = fitw(big_text('おうちに眠ってない？', 100, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
-END_T2 = fitw(big_text('ペコちゃんのキーホルダー', 110, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
-END_PILL = pill('あったらコメントで教えてね', 52, (255, 255, 255), RED, icon=True)
+END_T1 = fitw(big_text('みんなのおうちにも', 100, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
+END_T2 = fitw(big_text('ペコちゃん眠ってない？', 115, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
+END_PILL = pill('コメントで教えてね', 56, (255, 255, 255), RED, icon=True)
 _f = three_src.crop((330, 0, 680, 350)).resize((380, 380), Image.LANCZOS)
 _m = Image.new('L', (380, 380), 0); ImageDraw.Draw(_m).ellipse((0, 0, 379, 379), fill=255)
 END_FACE = Image.new('RGBA', (420, 420), (0, 0, 0, 0)); _d = ImageDraw.Draw(END_FACE)
 _d.ellipse((0, 0, 419, 419), fill=PINK); _d.ellipse((10, 10, 409, 409), fill=(255, 255, 255)); END_FACE.paste(_f, (20, 20), _m)
-END_FOLLOW = pill('フォローして 仕入れのコツをチェックしてね', 46, RED, (255, 255, 255), pad=(50, 24))
+END_FOLLOW = pill('フォローして次の「〇〇代」も見てね', 46, RED, (255, 255, 255), pad=(50, 24))
 _nf = ImageFont.truetype(MARU, 48)
 END_NAME = Image.new('RGBA', (600, 90), (0, 0, 0, 0))
 ImageDraw.Draw(END_NAME).text((300, 45), 'ジャンク姉さん', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
@@ -482,9 +482,9 @@ HAAGEN = _card(yummy(Image.open('vf/015.jpg').convert('RGB').crop((80, 600, 1080
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
-    L1 = fitw(big_text('娘が食べたがった', 97, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 200)
-    L2 = fitw(big_text('シャインマスカット', 148, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 170)
-    L3 = fitw(big_text('ペコちゃんで買いました', 97, **_rd), W - 200)
+    L1 = fitw(big_text('子供が食べたいって言うので', 80, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 180)
+    L2 = fitw(big_text('シャインマスカット代', 148, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 150)
+    L3 = fitw(big_text('稼いでみた！', 110, **_rd), W - 200)
     O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
     O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
 elif VAR == 'B':
@@ -525,7 +525,7 @@ OPEN_BG = polka()
 AHA_1 = fitw(big_text('ペコちゃんのおかげで', 115, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
 AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
 AHA_3 = fitw(big_text('シャインマスカット', 140, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)))
-AHA_4 = fitw(big_text('買えちゃった〜！', 140, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
+AHA_4 = fitw(big_text('買えました！', 140, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
 
 # 写真の上での注目点（画面座標）: ズームの中心
 def to_screen(src_size, pt):
@@ -586,24 +586,24 @@ def animate_caption(fr, tel, dt, ty, style):
     fr.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
 
 segs = [
-    (0.0, 2.0, 'OPEN'),
-    (2.0, 4.3, bin2, 1.0, 1.25, (W/2, H/2), bin2_c,
-        rich_bubble(['リサイクルショップの', 'カゴの中に…'], 60), 1420),
-    (4.3, 6.6, shelf, 1.25, 1.55, bin2_c, shelf_c,
+    (0.0, 3.5, 'OPEN'),
+    (3.5, 6.0, bin2, 1.0, 1.15, (W/2, H/2), (W/2, H/2),
+        rich_bubble([[('リサイクルショップへ', 'm')]], 62), 1420),
+    (6.0, 8.5, shelf, 1.1, 1.6, (W/2, H/2), shelf_c,
         rich_bubble([[('ペコちゃん', 'p')], [('大量発見！', 'p')]], 56), 1420),
-    (6.6, 9.0, shelf, 1.6, 2.2, price_c, price_c,
-        rich_bubble([[('これ全部で', 's')], [('330円', 'b')]], 60), 1420),
-    (9.0, 11.6, three, 1.0, 1.15, (W/2, H/2), (W/2, H/2),
-        rich_bubble(['なんで売れるの？', [('昔のペコちゃん', 'p')], 'コレクターさんに 人気なんです'], 54), 1450),
-    (11.6, 14.0, sold, 1.0, 1.1, (W/2, H/2), sold_c,
+    (8.5, 11.0, shelf, 1.6, 2.2, price_c, price_c,
+        rich_bubble([[('なんと全部で', 's')], [('330円', 'b')]], 60), 1420),
+    (11.0, 14.0, three, 1.35, 1.35, (W/2 - 160, H/2), (W/2 + 160, H/2),
+        rich_bubble(['昔のペコちゃんは', [('コレクターさんに', 'p')], [('人気なんです', 'p')]], 48), 1420),
+    (14.0, 16.5, sold, 1.0, 1.1, (W/2, H/2), sold_c,
         rich_bubble([[('26個まとめて', 'm')], [('2,780円', 'b')], [('売れました！', 'm')]], 72), 1420),
-    (14.0, 17.4, 'PROFIT'),
-    (17.4, 21.2, 'AHA'),
-    (21.2, 24.8, 'END'),
+    (16.5, 20.0, 'PROFIT'),
+    (20.0, 24.5, 'AHA'),
+    (24.5, 28.0, 'END'),
 ]
 LY, TS, HS, ARROW_S = _layout()
-TOTAL = 24.8
-STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
+TOTAL = 28.0
+STYLES = ['drop', 'slam', 'slam', 'flip', 'slam']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
 
@@ -649,9 +649,9 @@ def render_seg(seg, t, no_tel=False):
 import os
 if len(sys.argv) > 2 and sys.argv[2] == 'thumb':
     fr = OPEN_BG.copy().convert('RGBA')
-    t1 = fitw(big_text('娘が食べたがった', 110, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 260)
-    t2 = fitw(big_text('シャインマスカット', 170, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 140)
-    t3 = fitw(big_text('ペコちゃんで買いました！', 110, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 260)
+    t1 = fitw(big_text('子供が食べたいって言うので', 80, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT), W - 260)
+    t2 = fitw(big_text('シャインマスカット代', 160, grad=((240, 255, 220), (150, 210, 60), (70, 150, 30)), outline=(40, 90, 20)), W - 140)
+    t3 = fitw(big_text('稼いでみた！', 130, **_rd), W - 260)
     def vh(im):
         bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox(); return bb[1], bb[3]
     def put(el, top, sc=1.0):
@@ -672,17 +672,17 @@ if len(sys.argv) > 2 and sys.argv[2] == 'thumb':
     tout = OUT.replace('/videos/', '/thumbnails/表紙_').replace('.mp4', '.png')
     im_ = fr.convert('RGB'); im_.save(tout); im_.crop((0, 240, W, 1680)).save(tout.replace('.png', '_一覧の見え方.png')); print(tout, y); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'board':
-    picks = [(0.0, 2.0, 1.6)] + [(sg[0], sg[1], sg[0] + (sg[1] - sg[0]) * 0.7) for sg in segs[1:]]
-    names = ['最初（つかみ）', 'カゴ', 'ペコちゃん発見', '値札：330円', '売れる理由', '2,780円で売れた', '利益 2,012円', 'シャインマスカット', '最後（コメント）']
+    picks = [(0.0, 3.5, 2.0)] + [(sg[0], sg[1], sg[0] + (sg[1] - sg[0]) * 0.7) for sg in segs[1:]]
+    names = ['1. つかみ', '2. リサイクルショップへ', '3. ペコちゃん大量発見', '4. 全部で330円', '5. コレクターさんに人気', '6. 2,780円で売れた', '7. 利益発表', '8. シャインマスカット', '9. コメント誘導']
     tw, th = 300, 533
     bd = Image.new('RGB', (tw * 5 + 60, (th + 80) * 2 + 120), (250, 246, 248)); dd = ImageDraw.Draw(bd)
     ft = ImageFont.truetype('noto-900.ttf', 40); fs = ImageFont.truetype('noto-700.ttf', 22)
-    dd.text((30, 30), '絵コンテ：' + {'A': '娘が食べたがったシャインマスカット ペコちゃんで買いました', 'B': 'ちいかわ わらしべ長者', 'C': 'おうちに眠ってない？ ちいかわ'}[VAR], font=ft, fill=(60, 40, 50))
+    dd.text((30, 30), '絵コンテ：' + {'A': '子供が食べたいって言うので、シャインマスカット代、稼いでみた！', 'B': 'ちいかわ わらしべ長者', 'C': 'おうちに眠ってない？ ちいかわ'}[VAR], font=ft, fill=(60, 40, 50))
     for i, (s0_, s1_, tt) in enumerate(picks):
         im_ = Image.fromarray(render_seg(segs[i], tt)).resize((tw, th))
         x = 10 + (i % 5) * (tw + 10); y = 110 + (i // 5) * (th + 80)
         bd.paste(im_, (x, y))
-        dd.text((x + 4, y + th + 8), f'{i + 1}. {names[i]}', font=fs, fill=(60, 40, 50))
+        dd.text((x + 4, y + th + 8), f'{names[i]}', font=fs, fill=(60, 40, 50))
         dd.text((x + 4, y + th + 40), f'{s0_:.1f}〜{s1_:.1f}秒', font=fs, fill=(150, 120, 130))
     bout = OUT.replace('/videos/', '/videos/絵コンテ_').replace('.mp4', '.jpg')
     bd.save(bout, quality=92); print(bout); sys.exit()
