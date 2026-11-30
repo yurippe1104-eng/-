@@ -522,7 +522,7 @@ def _layout():
     return ys + [yt, ya, yh], ts, hs, arrow
 LY, TS, HS, ARROW_S = None, None, None, None
 OPEN_BG = polka()
-AHA_1 = fitw(big_text('この937円で', 130, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
+AHA_1 = fitw(big_text('ちいかわのおかげで', 120, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
 AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
 AHA_3 = fitw(big_text('ハーゲンダッツ', 150, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
 AHA_4 = fitw(big_text('ハーゲンダッツに変身！'[7:] if VAR == 'B' else '買えちゃった〜！', 140, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
