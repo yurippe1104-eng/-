@@ -391,17 +391,22 @@ def talk_frame(t):
     i = min(len(VF) - 1, int(t * 6))
     fr = VF[i].convert('RGBA')
     fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, 40)))
-    if t >= 0.15:
-        k = (t - 0.15) / 0.35
+    if t >= 0.1:                                   # 値札をボーン
+        dt = t - 0.1
+        sc = 2.0 - 1.0 * min(1, dt / 0.12)
+        sh = 22 * np.exp(-(dt - 0.12) * 14) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
+        place(fr, PTAG, W / 2 + sh, 430, sc)
+    if t >= 0.5:
+        k = (t - 0.5) / 0.35
         sc = max(0.01, _back(k)) * 0.92; rot = 8 * np.sin(t * 6) * 0.4
         e = KID_B.resize((int(KID_B.width * sc), int(KID_B.height * sc)), Image.LANCZOS).rotate(rot, resample=Image.BICUBIC, expand=True)
-        fr.alpha_composite(e, (int(380 - e.width / 2), int(600 - e.height / 2)))
-    if t >= 1.6:
-        dt = t - 1.6
+        fr.alpha_composite(e, (int(370 - e.width / 2), int(880 - e.height / 2)))
+    if t >= 1.8:
+        dt = t - 1.8
         sc = (2.0 - 1.0 * min(1, dt / 0.12)) * 0.92
         sh = 20 * np.exp(-(dt - 0.12) * 14) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
         e = MOM_B.resize((int(MOM_B.width * sc), int(MOM_B.height * sc)), Image.LANCZOS)
-        fr.alpha_composite(e, (int(W - 360 - e.width / 2 + sh), int(1180 - e.height / 2)))
+        fr.alpha_composite(e, (int(W - 350 - e.width / 2 + sh), int(1330 - e.height / 2)))
     return fr.convert('RGB')
 
 def end_frame(t):
@@ -518,6 +523,7 @@ def _card(im, width=900):
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=30, fill=255)
     c.paste(im, (10, 10), m); return c
 TRIO = _card(_IE.Color(Image.open('peko_rows.jpg').convert('RGB')).enhance(1.3), 900)
+PTAG = _card(Image.open('mtag_cut.png').convert('RGB'), 800)
 HAAGEN = _card(yummy(Image.open('vf/015.jpg').convert('RGB').crop((80, 600, 1080, 1300))), 900)
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
@@ -693,6 +699,9 @@ def render_seg(seg, t, no_tel=False):
     return np.array(fr)
 
 import os
+if len(sys.argv) > 2 and sys.argv[2] == 'talk':
+    o = '/home/user/-/company/videos/絵コンテ_親子の掛け合い_値札入り.jpg'
+    talk_frame(3.0).save(o, quality=92); print(o); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'thumb':
     fr = OPEN_BG.copy().convert('RGBA')
     t1 = fitw(big_text('ペコちゃんで', 130, **_pk), W - 260)
