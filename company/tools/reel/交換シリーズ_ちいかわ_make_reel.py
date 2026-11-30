@@ -258,7 +258,7 @@ def float_hearts(fr, t, seed=0):
 def aha_frame(t):
     i = min(len(VF) - 1, 45 + int(t * 18))
     fr = VF[i].convert('RGBA')
-    place(fr, AHA_1, W / 2, 300, pop(t, 0.0))
+    place(fr, AHA_1, W / 2, 330, pop(t, 0.0))
     place(fr, AHA_2, W / 2, 470, pop(t, 0.2))
     place(fr, AHA_3, W / 2, 1150, pop(t, 0.8))
     place(fr, AHA_4, W / 2, 1320, pop(t, 1.05) * (1 + 0.05 * np.sin(max(0, t - 1.4) * 9)))
@@ -371,7 +371,13 @@ def fitw(im, mw=W - 70):
 # ---- 素材 ----
 cover = Image.new('RGB', (W, H))
 SOLD_PILL = None
-VF = [Image.open(f'vf/{i:03d}.jpg').convert('RGB') for i in range(1, 131)]
+from PIL import ImageEnhance
+def yummy(im):
+    im = ImageEnhance.Color(im).enhance(1.55)
+    im = ImageEnhance.Contrast(im).enhance(1.15)
+    im = ImageEnhance.Brightness(im).enhance(1.06)
+    return ImageEnhance.Sharpness(im).enhance(1.3)
+VF = [yummy(Image.open(f'vfb/{i:03d}.jpg').convert('RGB')) for i in range(1, 131)]
 shelf = fit_with_blur_bg(load('bin.jpg'))
 close_src = load('bin.jpg')
 close = shelf
@@ -383,7 +389,7 @@ calc = fit_with_blur_bg(load('calc.jpg'))
 end = endcard()
 END_BG = polka()
 END_T1 = pill('おうちに眠ってない？' if VAR != 'B' else '次は何に変わる？', 60, (255, 255, 255), TXT, pad=(50, 16))
-END_T2 = fitw(big_text('ゲーセンのぬいぐるみ' if VAR != 'B' else '第2話もお楽しみに', 100, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
+END_T2 = fitw(big_text('ちいかわのぬいぐるみ' if VAR != 'B' else '第2話もお楽しみに', 100, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
 END_PILL = pill('あったらコメントで教えてね' if VAR != 'B' else '何になると思う？コメントしてね', 52, (255, 255, 255), RED, icon=True)
 _f = three_src.crop((330, 150, 820, 640)).resize((380, 380), Image.LANCZOS)
 _m = Image.new('L', (380, 380), 0); ImageDraw.Draw(_m).ellipse((0, 0, 379, 379), fill=255)
@@ -392,7 +398,7 @@ _d.ellipse((0, 0, 419, 419), fill=PINK); _d.ellipse((10, 10, 409, 409), fill=(25
 END_FOLLOW = pill('フォローして続きを見てね' if VAR == 'B' else 'ハーゲンダッツになるかも？ フォローしてね', 46, RED, (255, 255, 255), pad=(50, 24))
 _nf = ImageFont.truetype(MARU, 48)
 END_NAME = Image.new('RGBA', (600, 90), (0, 0, 0, 0))
-ImageDraw.Draw(END_NAME).text((300, 45), '◆ ジャンク姉さん ◆', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
+ImageDraw.Draw(END_NAME).text((300, 45), 'ジャンク姉さん', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
 def fitw(im, mw=W - 70):
     return im if im.width <= mw else im.resize((mw, int(im.height * mw / im.width)), Image.LANCZOS)
 def store_card(path, box, width=960):
@@ -414,7 +420,7 @@ def _card(im, width=900):
     d.rounded_rectangle((0, 0, im.width + 20, im.height + 20), radius=40, fill=(255, 255, 255))
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=30, fill=255)
     c.paste(im, (10, 10), m); return c
-HAAGEN = _card(Image.open('vf/060.jpg').convert('RGB').crop((60, 560, 880, 1030)))
+HAAGEN = _card(yummy(Image.open('vfb/060.jpg').convert('RGB')).crop((60, 560, 880, 1030)))
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
@@ -425,12 +431,12 @@ elif VAR == 'B':
     O_BIG = fitw(big_text('330円のちいかわが', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツに！', 130, **_rd))
 else:
     O_TOP = pill('おうちに眠ってない？', 66, (255, 255, 255), TXT, pad=(56, 18))
-    O_BIG = fitw(big_text('ゲーセンのちいかわ', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツになるかも', 100, **_rd))
+    O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('ハーゲンダッツになるかも', 100, **_rd))
 OPEN_BG = polka()
-AHA_1 = pill('この937円で', 66, (255, 255, 255), TXT, pad=(56, 18))
+AHA_1 = fitw(big_text('この937円で', 130, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
 AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
-AHA_3 = fitw(big_text('ハーゲンダッツ6個入り', 110, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
-AHA_4 = fitw(big_text('変身！' if VAR == 'B' else 'ゲット！', 190, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
+AHA_3 = fitw(big_text('ハーゲンダッツ', 150, grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100)))
+AHA_4 = fitw(big_text('ハーゲンダッツに変身！'[7:] if VAR == 'B' else '買えちゃった〜！', 140, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)))
 
 # 写真の上での注目点（画面座標）: ズームの中心
 def to_screen(src_size, pt):
