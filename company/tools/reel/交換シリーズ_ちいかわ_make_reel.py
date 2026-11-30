@@ -327,15 +327,14 @@ def open_frame_A(t):
         place(fr, el, x + sh, y + (sh * 0.5 if big else 0), sc)
         if big and T < dt < T + 0.08:
             fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(170 * (1 - (dt - T) / 0.08)))))
-    slam(L1, W / 2, 265, 0.0)
-    slam(L2, W / 2, 360, 0.05)
-    slam(L3, W / 2, 455, 0.1)
-    slam(TRIO, W / 2, 745, 0.18, 0.84, big=True)        # ① ちいかわ
-    if t >= 0.32:                                       # ② 矢印
+    for el, y, t0 in ((L1, LY[0], 0.0), (L2, LY[1], 0.05), (L3, LY[2], 0.1)):
+        slam(el, W / 2, y, t0)
+    slam(TRIO, W / 2, LY[3], 0.18, TS, big=True)        # ① ちいかわ
+    if t >= 0.32:                                        # ② 矢印
         k = min(1, (t - 0.32) / 0.1)
-        a_ = ARROW.resize((int(ARROW.width * 0.5), max(1, int(ARROW.height * 0.42 * k))), Image.LANCZOS)
-        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), 975))
-    slam(HAAGEN, W / 2, 1320, 0.42, 0.63, big=True)     # ③ ハーゲンダッツ
+        a_ = ARROW_S.resize((ARROW_S.width, max(1, int(ARROW_S.height * k))), Image.LANCZOS)
+        fr.alpha_composite(a_, (int(W / 2 - a_.width / 2), int(LY[4] - ARROW_S.height / 2)))
+    slam(HAAGEN, W / 2, LY[5], 0.42, HS, big=True)       # ③ ハーゲンダッツ
     return fr.convert('RGB')
 
 def open_frame(t):
@@ -496,6 +495,28 @@ else:
     L3 = fitw(big_text('おやつ代になるかも！', 93, **_rd), W - 200)
     O_TOP = fitw(big_text('おうちに眠ってない？', 110, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
     O_BIG = fitw(big_text('ちいかわのぬいぐるみ', 120, **_pk)); O_BIG2 = fitw(big_text('おやつ代になるかも！', 120, **_rd))
+def _vis_h(im):
+    bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+    return (bb[1], bb[3]) if bb else (0, im.height)
+def _layout():
+    TOP, BOTTOM, GAP = 235, 1650, 6
+    ys = []; y = TOP
+    for el in (L1, L2, L3):
+        t0, t1 = _vis_h(el); h = t1 - t0
+        ys.append(y + h / 2 - (t0 + t1) / 2 + el.height / 2); y += h + GAP
+    text_bottom = y + 6
+    arrow = ARROW.resize((int(ARROW.width * 0.5), int(ARROW.height * 0.42)), Image.LANCZOS)
+    for ts in [0.84 - 0.02 * i for i in range(20)]:
+        hs = ts * 0.75
+        th = TRIO.height * ts; hh = HAAGEN.height * hs
+        total = th + 2 + arrow.height + 2 + hh
+        if text_bottom + total <= BOTTOM: break
+    yt = text_bottom + th / 2
+    ya = text_bottom + th + 2 + arrow.height / 2
+    yh = text_bottom + th + 2 + arrow.height + 2 + hh / 2
+    print('layout', round(ts,2), round(hs,2), int(text_bottom), int(yh + hh / 2))
+    return ys + [yt, ya, yh], ts, hs, arrow
+LY, TS, HS, ARROW_S = None, None, None, None
 OPEN_BG = polka()
 AHA_1 = fitw(big_text('この937円で', 130, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=TXT))
 AHA_2 = Image.new('RGBA', (2, 2), (0, 0, 0, 0))
@@ -571,6 +592,7 @@ segs = [
     (15.5, 19.3, 'AHA'),
     (19.3, 22.9, 'END'),
 ]
+LY, TS, HS, ARROW_S = _layout()
 TOTAL = 22.9
 STYLES = ['drop', 'slam', 'flip', 'drop', 'tilt', 'slam', 'flip', 'drop', 'tilt']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
