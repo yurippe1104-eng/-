@@ -698,6 +698,90 @@ def render_seg(seg, t, no_tel=False):
     return np.array(fr)
 
 import os
+if len(sys.argv) > 2 and sys.argv[2] == 'follow':
+    def vh(im):
+        bb = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox(); return bb[1], bb[3]
+    def stack(fr, items, top):
+        y = top
+        for el, gap in items:
+            y0, y1 = vh(el); fr.alpha_composite(el, (int(W / 2 - el.width / 2), int(y - y0))); y += (y1 - y0) + gap
+        return y
+    BR = (95, 60, 75)
+    def base():
+        fr = END_BG.copy().convert('RGBA'); float_hearts(fr, 0.8, 1)
+        place(fr, END_FACE, W / 2, 330, 0.8); return fr
+    A1 = pill('フォローすると', 58, (255, 255, 255), BR, pad=(50, 16))
+    A2 = fitw(big_text('スキマ時間で', 110, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=BR), W - 200)
+    A3 = fitw(big_text('ごほうび代を稼ぐ', 120, **_pk), W - 140)
+    def vA():   # 黄色のキラキラ「ヒントが届くよ！」
+        fr = base()
+        H4 = fitw(big_text('ヒントが届くよ！', 150, grad=((255, 255, 230), (255, 225, 40), (255, 150, 0)), outline=(200, 40, 40)), W - 100)
+        y = stack(fr, [(A1, 30), (A2, 24), (A3, 40), (H4, 0)], 560)
+        d = ImageDraw.Draw(fr)
+        for x, yy, sz in [(90, y - 140, 46), (W - 90, y - 170, 40), (W - 130, y - 20, 30), (120, y - 10, 28)]: sparkle(d, x, yy, sz, (255, 210, 40))
+        return fr
+    def vB():   # ピンクのリボン帯の中に白文字 ＋ ハート
+        fr = base()
+        y = stack(fr, [(A1, 30), (A2, 24), (A3, 50)], 560)
+        rb = Image.new('RGBA', (W - 60, 210), (0, 0, 0, 0)); d = ImageDraw.Draw(rb)
+        d.polygon([(0, 30), (60, 105), (0, 180), (140, 180), (140, 30)], fill=(200, 40, 110))
+        d.polygon([(W - 60, 30), (W - 120, 105), (W - 60, 180), (W - 200, 180), (W - 200, 30)], fill=(200, 40, 110))
+        d.rounded_rectangle((70, 10, W - 130, 200), radius=30, fill=(240, 70, 140), outline=(255, 255, 255), width=8)
+        tx = fitw(big_text('ヒントが届くよ！', 112, grad=((255, 255, 255), (255, 255, 255), (255, 235, 245)), outline=(180, 20, 90)), W - 260)
+        rb.alpha_composite(tx, (int((W - 60) / 2 - tx.width / 2), int(105 - tx.height / 2)))
+        fr.alpha_composite(rb, (30, int(y)))
+        d2 = ImageDraw.Draw(fr)
+        for x, yy, sz in [(110, y - 30, 60), (W - 110, y - 40, 50), (W - 150, y + 250, 40)]: heart(d2, x, yy, sz, (255, 110, 160))
+        return fr
+    def vC():   # 封筒（メール）が届くイメージ ＋ 赤文字
+        fr = base()
+        y = stack(fr, [(A1, 30), (A2, 24), (A3, 40)], 560)
+        env = Image.new('RGBA', (240, 170), (0, 0, 0, 0)); d = ImageDraw.Draw(env)
+        d.rounded_rectangle((0, 0, 239, 169), radius=20, fill=(255, 255, 255), outline=(240, 70, 140), width=8)
+        d.line([(10, 12), (120, 95), (230, 12)], fill=(240, 70, 140), width=8); heart(d, 120, 120, 40, (240, 70, 140))
+        env = env.rotate(-10, expand=True, resample=Image.BICUBIC)
+        H4 = fitw(big_text('ヒントが届くよ！', 140, grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255)), W - 300)
+        y0, y1 = vh(H4)
+        fr.alpha_composite(env, (60, int(y - 10)))
+        fr.alpha_composite(H4, (int(W / 2 + 110 - H4.width / 2), int(y + 40 - y0)))
+        return fr
+    def vD():   # 吹き出し（ふきだし型）で「ヒントが届くよ〜！」
+        fr = base()
+        y = stack(fr, [(A1, 30), (A2, 24), (A3, 50)], 560)
+        bw, bh = W - 140, 230
+        bb = Image.new('RGBA', (bw + 20, bh + 70), (0, 0, 0, 0)); d = ImageDraw.Draw(bb)
+        d.ellipse((0, 0, bw, bh), fill=(255, 245, 120), outline=(255, 170, 0), width=10)
+        d.polygon([(bw * .55, bh - 20), (bw * .7, bh - 20), (bw * .78, bh + 60)], fill=(255, 245, 120))
+        tx = fitw(big_text('ヒントが届くよ〜！', 110, grad=((255, 140, 40), (240, 70, 0), (200, 40, 0)), outline=(255, 255, 255)), bw - 120)
+        bb.alpha_composite(tx, (int(bw / 2 - tx.width / 2), int(bh / 2 - tx.height / 2)))
+        fr.alpha_composite(bb, (70, int(y)))
+        return fr
+    def vE():   # 3色の段組み・「届くよ」だけ特大＋ハートの「！」
+        fr = base()
+        y = stack(fr, [(A1, 30), (A2, 24), (A3, 40)], 560)
+        h1 = big_text('ヒントが', 90, grad=((255, 255, 255), (245, 245, 245), (220, 220, 220)), outline=BR)
+        h2 = big_text('届くよ', 150, grad=((255, 235, 245), (255, 110, 170), (220, 40, 120)), outline=(255, 255, 255))
+        y0a, y1a = vh(h1); y0b, y1b = vh(h2)
+        tot = h1.width + h2.width + 110
+        if tot > W - 80:
+            r = (W - 80) / tot; h1 = h1.resize((int(h1.width * r), int(h1.height * r))); h2 = h2.resize((int(h2.width * r), int(h2.height * r))); y0a, y1a = vh(h1); y0b, y1b = vh(h2); tot = W - 80
+        x = W / 2 - tot / 2
+        fr.alpha_composite(h1, (int(x), int(y + (y1b - y0b) - (y1a - y0a) - y0a)))
+        fr.alpha_composite(h2, (int(x + h1.width - 10), int(y - y0b)))
+        d = ImageDraw.Draw(fr); hx = x + h1.width + h2.width + 40; hy = y + (y1b - y0b) * 0.45
+        heart(d, hx, hy, 110, (240, 50, 120)); heart(d, hx, hy, 80, (255, 130, 180))
+        return fr
+    tw, th = 300, 533
+    opts = [('A', vA, '黄色のキラキラ'), ('B', vB, 'ピンクのリボン帯＋ハート'), ('C', vC, '手紙が届くイメージ＋赤文字'), ('D', vD, '黄色いふきだし'), ('E', vE, '「届くよ」だけ特大＋ハート')]
+    bd = Image.new('RGB', (tw * 5 + 60, th + 170), (250, 246, 248)); dd = ImageDraw.Draw(bd)
+    ft = ImageFont.truetype('noto-900.ttf', 36); fs = ImageFont.truetype('noto-700.ttf', 20)
+    dd.text((20, 20), '最後の一文 5案（フォローすると スキマ時間で ごほうび代を稼ぐ ヒントが届くよ）', font=ft, fill=(60, 40, 50))
+    for i, (nm, fn_, desc) in enumerate(opts):
+        x = 10 + i * (tw + 10)
+        bd.paste(fn_().convert('RGB').resize((tw, th)), (x, 80))
+        dd.text((x + 4, 80 + th + 8), f'{nm}案', font=ImageFont.truetype('noto-900.ttf', 28), fill=(200, 40, 100))
+        dd.text((x + 4, 80 + th + 48), desc, font=fs, fill=(90, 70, 80))
+    o = '/home/user/-/company/videos/絵コンテ_最後の一文5案.jpg'; bd.save(o, quality=92); print(o); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'opts':
     GR = dict(grad=((240, 255, 220), (150, 210, 60), (60, 140, 20)), outline=(30, 80, 10))
     P1 = fitw(big_text('ペコちゃんで', 120, **_pk), W - 200)
