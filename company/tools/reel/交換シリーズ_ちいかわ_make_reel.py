@@ -5,7 +5,7 @@ W, H, FPS = 1080, 1920, 30
 U = '/root/.claude/uploads/9d075f31-d237-53b4-b8b2-c8963c2f70e1/'
 import sys
 VAR = sys.argv[1] if len(sys.argv) > 1 else 'A'
-OUT = {'A': '/home/user/-/company/videos/交換シリーズ_ちいかわでハーゲンダッツ_バーン版.mp4',
+OUT = {'A': '/home/user/-/company/videos/交換シリーズ_ちいかわでハーゲンダッツ代稼いでみた.mp4',
        'B': '/home/user/-/company/videos/ちいかわわらしべ長者_第1話.mp4',
        'C': '/home/user/-/company/videos/交換シリーズ_おうちにちいかわない_版.mp4'}[VAR]
 MARU = 'noto-700.ttf'
@@ -294,7 +294,30 @@ def boing(dt, land=0.0):
     sh = 1 + 0.06 * np.exp(-d * 30) * np.cos(d * 60)
     return sh, sh, 0
 
+def open_frame_A(t):
+    fr = OPEN_BG.copy().convert('RGBA')
+    def slam(el, x, y, t0, base=1.0):
+        dt = t - t0
+        if dt < 0: return
+        sc = (1.9 - 0.9 * min(1, dt / 0.12)) * base
+        sh = 14 * np.exp(-(dt - 0.12) * 18) * np.sin((dt - 0.12) * 80) if dt > 0.12 else 0
+        place(fr, el, x + sh, y, sc)
+    slam(L1, W / 2, 230, 0.0)
+    slam(L2, W / 2, 400, 0.1)
+    slam(L3, W / 2, 570, 0.2)
+    slam(HAAGEN, W / 2, 960, 0.3, 1.12)      # ハーゲンダッツを真ん中にドーン
+    slam(TRIO, W / 2, 1330, 0.5, 0.62)
+    if 0.42 < t < 0.5:
+        fr.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(150 * (1 - (t - 0.42) / 0.08)))))
+    if 0.6 <= t <= 1.5:
+        d = ImageDraw.Draw(fr)
+        for dx, dy, d0 in [(-500, 820, .55), (500, 800, .68), (480, 1110, .8), (-480, 1130, .92)]:
+            a_ = (t - d0) / .45
+            if 0 <= a_ <= 1: sparkle(d, W / 2 + dx, dy, 52 * np.sin(np.pi * a_), (255, 210, 60))
+    return fr.convert('RGB')
+
 def open_frame(t):
+    if VAR == 'A': return open_frame_A(t)
     fr = OPEN_BG.copy().convert('RGBA')
     shake = 10 * np.sin(t * 60) * max(0, 1 - t / 0.3)
     place(fr, O_TOP, W / 2 + shake, 200, 1.4 - 0.4 * min(1, t / 0.15))
@@ -431,6 +454,9 @@ HAAGEN = _card(yummy(Image.open('vfb/060.jpg').convert('RGB')).crop((60, 560, 88
 _pk = dict(grad=((255, 248, 252), (255, 160, 200), (235, 60, 130)), outline=(200, 30, 100))
 _rd = dict(grad=((255, 235, 235), (240, 30, 50), (190, 0, 20)), outline=(255, 255, 255))
 if VAR == 'A':
+    L1 = fitw(big_text('ちいかわで', 115, **_pk))
+    L2 = fitw(big_text('ハーゲンダッツ代', 175, **_rd), W - 30)
+    L3 = fitw(big_text('稼いでみた', 115, grad=((255, 255, 255), (250, 250, 250), (230, 230, 230)), outline=TXT))
     O_TOP = pill('ちいかわのぬいぐるみで', 66, (255, 255, 255), TXT, pad=(56, 18))
     O_BIG = fitw(big_text('ハーゲンダッツ', 150, **_rd)); O_BIG2 = fitw(big_text('買いました！', 130, **_pk))
 elif VAR == 'B':
