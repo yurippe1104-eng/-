@@ -382,7 +382,7 @@ def talk_bubble(name, text, bg, fg, tail_left=True):
     return im
 
 KID_B = talk_bubble('子ども', 'ママ〜、\nシャインマスカット\n食べたい！', (255, 120, 170), (255, 255, 255), True)
-MOM_B = talk_bubble('ママ', 'よっしゃ！\nママに任せろ！', (255, 215, 60), (110, 60, 20), False)
+MOM_B = talk_bubble('私', 'よっしゃ！\nママに任せろ！', (255, 215, 60), (110, 60, 20), False)
 
 def talk_frame(t):
     i = min(len(VF) - 1, int(t * 6))
