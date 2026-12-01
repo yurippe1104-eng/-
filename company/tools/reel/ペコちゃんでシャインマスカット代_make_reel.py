@@ -403,17 +403,22 @@ def talk_frame(t):
         fr.alpha_composite(e, (int(W - 350 - e.width / 2 + sh), int(1330 - e.height / 2)))
     return fr.convert('RGB')
 
+_ENDB = None
 def end_frame(t):
+    global _ENDB
+    if _ENDB is None:
+        _ENDB = Image.open('end_B.png').convert('RGBA')
     fr = END_BG.copy().convert('RGBA')
     float_hearts(fr, t, 1)
-    place(fr, END_FACE, W / 2, 470, pop(t, 0.0))
-    place(fr, END_T1, W / 2, 790, pop(t, 0.15))
-    place(fr, END_T2, W / 2, 960, pop(t, 0.3))
-    bob = 8 * np.sin(t * 5)
-    place(fr, END_PILL, W / 2, 1160 + bob, pop(t, 0.5))
-    pulse = 1 + 0.035 * np.sin(max(0, t - 1.2) * 7)
-    place(fr, END_FOLLOW, W / 2, 1440, pop(t, 1.0) * (pulse if t > 1.35 else 1))
-    place(fr, END_NAME, W / 2, 1545, pop(t, 1.2))
+    if t < 2.2:   # みんなのおうちにも ペコちゃん眠ってない？
+        place(fr, END_FACE, W / 2, 470, pop(t, 0.0))
+        place(fr, END_T1, W / 2, 790, pop(t, 0.15))
+        place(fr, END_T2, W / 2, 960, pop(t, 0.3))
+        place(fr, END_PILL, W / 2, 1160 + 8 * np.sin(t * 5), pop(t, 0.5))
+        return fr.convert('RGB')
+    k = min(1, (t - 2.2) / 0.25)   # フォローすると〜ヒントが届くよ
+    e = _ENDB.copy(); a_ = np.array(e); a_[..., 3] = (a_[..., 3] * k).astype(np.uint8)
+    fr.alpha_composite(Image.fromarray(a_))
     return fr.convert('RGB')
 
 
@@ -640,7 +645,7 @@ segs = [
         rich_bubble([[('26個まとめて', 'm')], [('2,780円', 'b')], [('売れました！', 'm')]], 72), 1420),
     (19.5, 23.0, 'PROFIT'),
     (23.0, 27.0, 'AHA'),
-    (27.0, 30.5, 'END'),
+    (27.0, 32.0, 'END'),
 ]
 LY, TS, HS, ARROW_S = _layout()
 _GR = dict(grad=((240, 255, 220), (150, 210, 60), (60, 140, 20)), outline=(30, 80, 10))
@@ -652,7 +657,7 @@ _tb = LY[3] - TRIO.height * TS / 2
 _avail = 1620 - _tb
 OPEN_SC = min(_avail * 0.92 / max(TRIO.height, HAAGEN.height), (W - 100) / max(TRIO.width, HAAGEN.width))
 OPEN_CY = _tb + _avail / 2
-TOTAL = 30.5
+TOTAL = 32.0
 STYLES = ['drop', 'slam', 'slam', 'flip', 'slam']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
@@ -727,8 +732,10 @@ if len(sys.argv) > 2 and sys.argv[2] == 'follow':
         d.polygon([(0, 30), (60, 105), (0, 180), (140, 180), (140, 30)], fill=(200, 40, 110))
         d.polygon([(W - 60, 30), (W - 120, 105), (W - 60, 180), (W - 200, 180), (W - 200, 30)], fill=(200, 40, 110))
         d.rounded_rectangle((70, 10, W - 130, 200), radius=30, fill=(240, 70, 140), outline=(255, 255, 255), width=8)
-        tx = fitw(big_text('ヒントが届くよ！', 112, grad=((255, 255, 255), (255, 255, 255), (255, 235, 245)), outline=(180, 20, 90)), W - 260)
-        rb.alpha_composite(tx, (int((W - 60) / 2 - tx.width / 2), int(105 - tx.height / 2)))
+        tx = fitw(big_text('ヒントが届くよ', 112, grad=((255, 255, 255), (255, 255, 255), (255, 235, 245)), outline=(180, 20, 90)), W - 360)
+        rx = int((W - 60) / 2 - (tx.width + 90) / 2)
+        rb.alpha_composite(tx, (rx, int(105 - tx.height / 2)))
+        heart(d, rx + tx.width + 45, 100, 92, (255, 255, 255)); heart(d, rx + tx.width + 45, 100, 66, (255, 90, 150))
         fr.alpha_composite(rb, (30, int(y)))
         d2 = ImageDraw.Draw(fr)
         for x, yy, sz in [(110, y - 30, 60), (W - 110, y - 40, 50), (W - 150, y + 250, 40)]: heart(d2, x, yy, sz, (255, 110, 160))
@@ -781,7 +788,8 @@ if len(sys.argv) > 2 and sys.argv[2] == 'follow':
         bd.paste(fn_().convert('RGB').resize((tw, th)), (x, 80))
         dd.text((x + 4, 80 + th + 8), f'{nm}案', font=ImageFont.truetype('noto-900.ttf', 28), fill=(200, 40, 100))
         dd.text((x + 4, 80 + th + 48), desc, font=fs, fill=(90, 70, 80))
-    o = '/home/user/-/company/videos/絵コンテ_最後の一文5案.jpg'; bd.save(o, quality=92); print(o); sys.exit()
+    o = '/home/user/-/company/videos/絵コンテ_最後の一文5案.jpg'; bd.save(o, quality=92); print(o)
+    vB().save('end_B.png'); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'opts':
     GR = dict(grad=((240, 255, 220), (150, 210, 60), (60, 140, 20)), outline=(30, 80, 10))
     P1 = fitw(big_text('ペコちゃんで', 120, **_pk), W - 200)
