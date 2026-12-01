@@ -41,6 +41,9 @@ Claude はこの会社の **全部署をまとめる統括役（番頭）** と�
 ## 社長に思い出してもらうこと
 - 社長が「ネタ切れ」「何を作ればいい？」と言ったら、`company/reports/2026-11-29_発信部_シリーズ企画_これは見なくていい.md`、`company/reports/2026-11-30_発信部_シリーズ企画_せどりで交換.md` と `company/reports/2026-11-28_発信部_ネタ帳.md` の中から、まだやっていない回を提案する
 
+## スキル
+- 「〇〇代、稼いでみた！」のリールを作るときは `.claude/skills/kasaide-mita-reel/SKILL.md`（スキル名 kasaide-mita-reel）の手順で作る
+
 ## 保存場所
 - `company/data/` … 社長から受け取った売上CSV、インサイトのデータなど
 - `company/reports/` … 各部署が作ったレポート（ファイル名は `YYYY-MM-DD_部署_内容.md`）
