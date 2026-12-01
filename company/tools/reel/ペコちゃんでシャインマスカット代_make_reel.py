@@ -404,10 +404,26 @@ def talk_frame(t):
     return fr.convert('RGB')
 
 _ENDB = None
+def _now_btn():
+    tx = big_text('今すぐフォロー！', 96, grad=((255, 255, 255), (255, 255, 255), (255, 240, 245)), outline=(190, 0, 30))
+    w, h = tx.width + 120, 190
+    im = Image.new('RGBA', (w + 20, h + 30), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((10, 22, w + 10, h + 22), radius=h // 2, fill=(150, 0, 20))
+    d.rounded_rectangle((0, 0, w, h), radius=h // 2, fill=(235, 25, 55), outline=(255, 255, 255), width=10)
+    im.alpha_composite(tx, (int(w / 2 - tx.width / 2), int(h / 2 - tx.height / 2)))
+    return im
+def _tap():
+    im = Image.new('RGBA', (160, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((55, 10, 95, 120), radius=20, fill=(255, 225, 200), outline=(120, 70, 50), width=5)
+    d.rounded_rectangle((30, 80, 140, 190), radius=40, fill=(255, 225, 200), outline=(120, 70, 50), width=5)
+    for x in (60, 95): d.line([(x, 90), (x, 120)], fill=(200, 150, 120), width=4)
+    return im.rotate(20, expand=True, resample=Image.BICUBIC)
+NOW_BTN = None; TAP = None
 def end_frame(t):
     global _ENDB
+    global NOW_BTN, TAP
     if _ENDB is None:
-        _ENDB = Image.open('end_B.png').convert('RGBA')
+        _ENDB = Image.open('end_B.png').convert('RGBA'); NOW_BTN = fitw(_now_btn(), W - 160); TAP = _tap()
     fr = END_BG.copy().convert('RGBA')
     float_hearts(fr, t, 1)
     if t < 2.2:   # みんなのおうちにも ペコちゃん眠ってない？
@@ -419,6 +435,14 @@ def end_frame(t):
     k = min(1, (t - 2.2) / 0.25)   # フォローすると〜ヒントが届くよ
     e = _ENDB.copy(); a_ = np.array(e); a_[..., 3] = (a_[..., 3] * k).astype(np.uint8)
     fr.alpha_composite(Image.fromarray(a_))
+    dt = t - 2.5
+    if dt > 0:   # 今すぐフォロー ボタン（ドクドク）＋指でタップ
+        sc = (1.8 - 0.8 * min(1, dt / 0.12)) * (1 + 0.06 * np.sin(max(0, dt - 0.2) * 9))
+        place(fr, NOW_BTN, W / 2, 1470, sc)
+        if dt > 0.4:
+            k2 = (dt - 0.4) % 0.8 / 0.8
+            hy = 1570 - 30 * np.sin(k2 * np.pi)
+            place(fr, TAP, W / 2 + 230, hy, 1.0)
     return fr.convert('RGB')
 
 
@@ -645,7 +669,7 @@ segs = [
         rich_bubble([[('26個まとめて', 'm')], [('2,780円', 'b')], [('売れました！', 'm')]], 72), 1420),
     (19.5, 23.0, 'PROFIT'),
     (23.0, 27.0, 'AHA'),
-    (27.0, 32.0, 'END'),
+    (27.0, 33.0, 'END'),
 ]
 LY, TS, HS, ARROW_S = _layout()
 _GR = dict(grad=((240, 255, 220), (150, 210, 60), (60, 140, 20)), outline=(30, 80, 10))
@@ -657,7 +681,7 @@ _tb = LY[3] - TRIO.height * TS / 2
 _avail = 1620 - _tb
 OPEN_SC = min(_avail * 0.92 / max(TRIO.height, HAAGEN.height), (W - 100) / max(TRIO.width, HAAGEN.width))
 OPEN_CY = _tb + _avail / 2
-TOTAL = 32.0
+TOTAL = 33.0
 STYLES = ['drop', 'slam', 'slam', 'flip', 'slam']
 CAP_STYLE = {sg[0]: STYLES[i % len(STYLES)] for i, sg in enumerate([g for g in segs if len(g) > 7 and g[7] is not None])}
 XF = 0.18  # 切り替えのクロスフェード秒
