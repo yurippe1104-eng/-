@@ -358,24 +358,27 @@ def open_frame(t):
     return fr.convert('RGB')
 
 def talk_bubble(name, text, bg, fg, tail_left=True):
-    fn = ImageFont.truetype('noto-700.ttf', 44); ft = ImageFont.truetype('noto-900.ttf', 66)
+    fn = ImageFont.truetype('noto-900.ttf', 46); ft = ImageFont.truetype('noto-900.ttf', 66)
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
     lines = text.split('\n')
     bbs = [d0.textbbox((0, 0), l, font=ft) for l in lines]
     tw = max(b[2] - b[0] for b in bbs); th = sum(b[3] - b[1] for b in bbs) + 18 * (len(lines) - 1)
-    bw, bh = tw + 100, th + 150
-    im = Image.new('RGBA', (bw + 40, bh + 90), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    bw, bh = tw + 100, th + 100
+    nb = d0.textbbox((0, 0), name, font=fn); nw, nh = nb[2] - nb[0] + 56, nb[3] - nb[1] + 30
+    top = nh // 2 + 6                       # 名前ラベルの半分だけ上にはみ出させる余白
+    im = Image.new('RGBA', (bw + 40, top + bh + 90), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     tx = 90 if tail_left else bw - 90
-    d.rounded_rectangle((14, 20, bw + 14, bh + 20), radius=50, fill=(0, 0, 0, 70))
-    d.polygon([(tx - 40, bh - 5), (tx + 40, bh - 5), (tx + (-30 if tail_left else 30), bh + 75)], fill=bg)
-    d.rounded_rectangle((6, 6, bw + 6, bh + 6), radius=50, fill=bg, outline=(255, 255, 255), width=8)
-    nb = d.textbbox((0, 0), name, font=fn)
-    d.rounded_rectangle((40, -2 + 8, 40 + nb[2] - nb[0] + 40, 8 + nb[3] - nb[1] + 22), radius=22, fill=(255, 255, 255))
-    d.text((60, 14 - nb[1]), name, font=fn, fill=bg)
-    y = 6 + 90
-    for l, b in zip(lines, bbs):
-        d.text((6 + (bw - (b[2] - b[0])) / 2 - b[0], y - b[1]), l, font=ft, fill=fg)
-        y += b[3] - b[1] + 18
+    d.rounded_rectangle((14, top + 14, bw + 14, top + bh + 14), radius=50, fill=(0, 0, 0, 70))
+    d.polygon([(tx - 40, top + bh - 5), (tx + 40, top + bh - 5), (tx + (-30 if tail_left else 30), top + bh + 75)], fill=bg)
+    d.rounded_rectangle((6, top, bw + 6, top + bh), radius=50, fill=bg, outline=(255, 255, 255), width=8)
+    # 名前ラベル（白い札＋色の文字・ふちつき）
+    lx = 40
+    d.rounded_rectangle((lx, 2, lx + nw, 2 + nh), radius=nh // 2, fill=(255, 255, 255), outline=bg, width=6)
+    d.text((lx + 28 - nb[0], 2 + 15 - nb[1]), name, font=fn, fill=bg)
+    y = top + 50 + 10
+    for l, bb in zip(lines, bbs):
+        d.text((6 + (bw - (bb[2] - bb[0])) / 2 - bb[0], y - bb[1]), l, font=ft, fill=fg)
+        y += bb[3] - bb[1] + 18
     return im
 
 KID_B = talk_bubble('子ども', 'ママ〜、\nシャインマスカット\n食べたい！', (255, 120, 170), (255, 255, 255), True)
