@@ -39,11 +39,17 @@ COMMENT_BIG = m.bframe(cm, 980, 1000, border=6)   # 読めるように大きく
 
 # ---- コメントの文を切り抜いて大きく見せる（社長の希望）----
 cm_raw = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg').convert('RGB')
-def piece(*boxes):
-    """切り抜いた部分を横につなげて1行にする"""
-    ims = [cm_raw.crop(b) for b in boxes]; h = max(i.height for i in ims)
-    out = Image.new('RGB', (sum(i.width for i in ims), h), (255, 255, 255)); x = 0
-    for i in ims: out.paste(i, (x, 0)); x += i.width
+LINE_TOP = [160, 219, 279, 339, 399, 459, 519, 579, 639]   # コメントの各行の文字の上の位置（行がずれないように同じ高さで切る）
+def piece(*segs):
+    """(x0, 行番号, x1) の切り抜きを横につなげて1行にする。余白は詰めて、高さはそろえる"""
+    import numpy as np
+    ims = []
+    for x0, k, x1 in segs:
+        t = LINE_TOP[k]; im = cm_raw.crop((x0, t - 10, x1, t + 48))
+        cols = np.where((np.asarray(im.convert('L')) < 150).any(0))[0]
+        ims.append(im.crop((max(0, cols[0] - 2), 0, min(im.width, cols[-1] + 3), im.height)))
+    gap = 3; out = Image.new('RGB', (sum(i.width for i in ims) + gap * (len(ims) - 1), ims[0].height), (255, 255, 255)); x = 0
+    for i in ims: out.paste(i, (x, 0)); x += i.width + gap
     return out
 def clip_card(rows, maxw=920):
     """切り抜いた行を白いカードに積む（幅いっぱいまで拡大）"""
@@ -77,11 +83,11 @@ def real_card(rows, maxw=1000):
     out = Image.new('RGBA', im.size, (0, 0, 0, 0)); mk = Image.new('L', im.size, 0)
     ImageDraw.Draw(mk).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 26, fill=255); out.paste(im, (0, 0), mk)
     return out
-CLIP_SCHOOL = clip_card([piece((140, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])   # しかもお金がないと言ってるのに／スクール通えたのかな？
-CLIP_NINSHIN = clip_card([piece((690, 392, 1006, 442)), piece((1008, 392, 1052, 442), (140, 454, 690, 504))])   # 妊娠中、出産後に／スクール行ってる時間あるのか…
-CLIP_CARD = clip_card([piece((140, 512, 536, 562)), piece((536, 512, 966, 562))])                          # カードで使えるお金も／ほとんどないらしいので
-CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 790, 622))])                               # この方の家計はどうなってるんだろうか。（1行）
-CLIP_GUTS = clip_card([piece((140, 630, 462, 688)), piece((462, 630, 1035, 688))])                         # ガッツがあるとか／そういう次元ではない気がする。
+CLIP_SCHOOL = clip_card([piece((140, 2, 733)), piece((733, 2, 1060), (140, 3, 270))])   # しかもお金がないと言ってるのに／スクール通えたのかな？
+CLIP_NINSHIN = clip_card([piece((690, 4, 1006)), piece((1007, 4, 1060), (140, 5, 690))])   # 妊娠中、出産後に／スクール行ってる時間あるのか…
+CLIP_CARD = clip_card([piece((140, 6, 536)), piece((536, 6, 966))])                          # カードで使えるお金も／ほとんどないらしいので
+CLIP_KAKEI = clip_card([piece((972, 6, 1060), (140, 7, 790))])                               # この方の家計はどうなってるんだろうか。（1行）
+CLIP_GUTS = clip_card([piece((140, 8, 458)), piece((459, 8, 1060))])                         # ガッツがあるとか／そういう次元ではない気がする。
 
 
 # ---- コメント全体に赤で線・枠（強調したいところ）。順番に引かれていく ----
