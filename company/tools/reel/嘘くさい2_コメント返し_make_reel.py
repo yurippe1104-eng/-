@@ -38,6 +38,7 @@ def clip_card(rows, maxw=900):
     return out
 CLIP_SCHOOL = clip_card([piece((140, 280, 380, 324)), piece((380, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])
 CLIP_CARD = clip_card([piece((140, 512, 422, 562)), piece((422, 512, 694, 562)), piece((694, 512, 966, 562))])
+CLIP_GUTS = clip_card([piece((140, 630, 462, 688)), piece((462, 630, 735, 688)), piece((735, 630, 1035, 688))])
 CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 340, 622)), piece((340, 570, 576, 622)), piece((576, 570, 790, 622))])
 
 def L(t, s=110, c=WH, sh=7): return brush([(t, s, c)], sh=sh)
@@ -49,8 +50,10 @@ a1 = [L('人生 変えたかったから', 110), brush([('払った', 230, RD)],
 q2 = [L('カードで使えるお金も', 100), L('ほとんどないらしい…？', 100)]
 q3 = [L('家計どうなってんの？', 110)]
 a2 = [L('カード？', 120), L('持ってるに', 130), brush([('決まってんじゃん', 150, RD)], sh=8), L('仕入れに 使ってないだけ', 100)]
-e1 = [L('でも、全部', 110), brush([('ほんとの話', 170, RD)], sh=9)]
-e2 = [L('嘘みたいでしょ？', 130), G('人生、変えたかったの', 96)]
+e1 = [L('そう。', 110), brush([('覚悟の次元', 170, RD)], sh=9)]
+e2 = [L('3児ママでも', 130), brush([('やる人はやる', 160, RD)], sh=9)]
+
+RIB2 = m.ribbon_b([('本気で', 66), ('人生変えたい人は', 72), ('フォローしてね', 72)])   # 最後の帯 A案（社長）
 
 def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP * 2):
     y = (top + bottom) / 2 - (stack_heights(items) + (gap - GAP) * (len(items) - 1)) / 2
@@ -84,16 +87,16 @@ def frame_core(t):
         stack_at(cv, a2, u, [T5 + B, T5 + 2 * B, T5 + 2 * B + 0.15, T5 + 5 * B], 'bon', top=TOP + m.USO_MID[0].height + GAP * 2)
         if u >= T5 + 2 * B: shk = u - T5 - 2 * B
         m.flash_red(cv, u - T5)
-    elif u < T7:                       # でも、全部 ほんとの話
-        stack_at(cv, e1, u, [T6, T6 + 2 * B])
-        if u >= T6 + 2 * B: shk = u - T6 - 2 * B
+    elif u < T7:                       # コメント「ガッツがあるとかそういう次元ではない気がする」→ そう。覚悟の次元
+        if u < T6 + 2 * B: stack_at(cv, [CLIP_GUTS], u, [T6], 'bon')
+        else: stack_at(cv, e1, u, [T6 + 2 * B, T6 + 3 * B], 'bon'); shk = u - T6 - 3 * B
     elif u < END:                      # 嘘みたいでしょ？ 人生、変えたかったの
-        stack_at(cv, e2, u, [T7, T7 + 2 * B])
+        stack_at(cv, e2, u, [T7, T7 + 2 * B], 'bon')
     else:                              # フォロー（C案）
         p = u - END; y = 650
-        place(cv, m.RIB, W / 2, y, u, END, 'drop')
+        place(cv, RIB2, W / 2, y, u, END, 'drop')
         sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B))) if p > 0.4 else 1
-        place(cv, m.BTN, W / 2, y + m.RIB.height + 60, u, END + 0.25, 'bon', zoom=sc)
+        place(cv, m.BTN, W / 2, y + RIB2.height + 60, u, END + 0.25, 'bon', zoom=sc)
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
@@ -108,7 +111,7 @@ if __name__ == '__main__':
     if mode == 'board':
         pts = [(0.7, 'コメント 0秒〜'), (O + 0.5, '嘘くせぇんだよ1 1.5秒〜'), (O + 1.5, 'わかる 2.4秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '嘘くせぇんだよ2 5.1秒〜'),
                (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, '嘘くせぇんだよ3 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
-               (O + 16.2, 'ほんとの話 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
+               (O + 15.0, 'ガッツの次元 16.0秒〜'), (O + 16.3, '覚悟の次元'), (O + 18.9, 'やる人はやる 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
