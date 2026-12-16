@@ -209,7 +209,7 @@ def flash_red(cv, p, dur=0.14):
 B = 0.4645
 T1, T2, T3, T4, T5, T6, T7, END = 0.0, 1.89, 3.60, 5.51, 10.40, 14.57, 16.43, 19.21
 L4b, L4c = 6.64, 8.44          # 「包んだところで」「中身がねぇなら」
-TOTAL = END + 8 * B
+TOTAL = END + 8 * B + 1.45
 
 USO_BIG = [brush([('嘘くせぇ', 250, WH)], sh=10), brush([('んだよ', 250, WH)], sh=10)]
 USO_MID = [brush([('嘘くせぇんだよ', 150, WH)], sh=8)]
@@ -260,7 +260,20 @@ def sold_scene(cv, t, t0, price, extra=None, extra_t=None):
     y1 = BOTTOM - stack_heights(bot) - GAP * 2
     return y0, y1
 
+LEAD = 1.45   # 「腹くくってんだよ」の「腹」（YouTube 0:59.0）から曲を入れる。そこから「嘘くせぇんだよ」まで
+l0 = lyric('腹くくってんだよ', 110)
 def frame(t):
+    if t >= LEAD: return frame_main(t - LEAD)
+    cv = BG.copy()       # 腹くくってんだよ：文字と商品を先に見せておき、嘘くせぇんだよでダーン
+    y = TOP; place(cv, h1, W / 2, y, t, 0.0, 'none'); y += h1.height + GAP * 2
+    hb = sum(u.height for u in USO_BIG) + GAP
+    place(cv, l0, W / 2, y + (hb - l0.height) / 2, t, 0.0, 'bon'); y += hb + GAP
+    hh = min(BOTTOM - y, 520); a = bframe(kitty_sold, 430, hh); b = bframe(pika_sold, 430, hh)
+    place(cv, a, W / 2 - 225, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
+    place(cv, b, W / 2 + 225, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
+    return cv.convert('RGB')
+
+def frame_main(t):
     cv = BG.copy(); shk = None
     if t < T2:      # 嘘くせぇんだよ①
         y = TOP; place(cv, h1, W / 2, y, t, 0.0, 'none'); y += h1.height + GAP * 2
@@ -322,10 +335,13 @@ def frame(t):
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     if mode == 'board':
-        pts = [(1.6, '嘘くせぇんだよ1 0秒〜'), (3.3, 'その夢も 1.9秒〜'), (4.2, '嘘くせぇんだよ2 3.6秒〜'), (5.4, '金額に寄る'), (9.5, '中身がねぇなら 8.4秒〜'),
-               (10.9, '嘘くせぇんだよ3 10.4秒〜'), (14.2, '一番信じてない'), (16.2, '本当に売れたのよ 14.6秒〜'), (18.9, '最後の一言 16.4秒〜'), (21.5, 'フォロー 19.2秒〜')]
+        O = LEAD
+        pts = [(0.7, '腹くくってんだよ 0秒〜'), (O + 1.6, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.3, 'その夢も 3.3秒〜'), (O + 4.2, '嘘くせぇんだよ2 5.1秒〜'),
+               (O + 5.4, '金額に寄る'), (O + 9.5, '中身がねぇなら 9.9秒〜'), (O + 10.9, '嘘くせぇんだよ3 11.9秒〜'), (O + 14.2, '一番信じてない'),
+               (O + 16.2, '本当に売れたのよ 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th = 360, 640; cols = 5
-        bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * 2 + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
+        rows = (len(pts) + cols - 1) // cols
+        bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
             x = 20 + (i % cols) * (tw + 20); y = 20 + (i // cols) * (th + 70)
             bd.paste(frame(t).resize((tw, th)), (x, y + 50)); dd.text((x, y + 5), lab, font=F(30, True), fill=(60, 60, 60))
