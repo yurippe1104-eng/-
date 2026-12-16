@@ -104,7 +104,7 @@ def comment_marked(t, maxw=1000, maxh=1000):
 
 def L(t, s=110, c=WH, sh=7): return brush([(t, s, c)], sh=sh)
 def G(t, s=80): return brush([(t, s, GR)], shadow=None)
-s0 = G('正直 痛いとこ突かれた…', 86)   # 弱みを見せて「この人何言ってんの？」と思わせる（社長 2026-12-16）
+s0 = G('こんなコメント来た…', 86)   # コメントの上に出す（社長 2026-12-16 戻す）
 s1 = G({'言い返せない': '…言い返せない', '図星': '全部 図星です…'}[S1V], 86)
 q1 = [L('お金ないのに', 120), L('スクール代は？', 130)]
 a1 = [L('人生 変えたかったから', 110), brush([('払った', 230, RD)], sh=10)]
@@ -151,9 +151,11 @@ def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
 def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t
-    if u < G[5]:                       # コメントだけ（上の文字は入れない 社長 2026-12-16）。赤線が順番に出る
+    if u < G[5]:                       # 「こんなコメント来た…」＋コメント。赤線が順番に出る
         cb = comment_marked(u * 1.25)
-        place(cv, cb, W / 2, (TOP + BOTTOM) / 2 - cb.height / 2, u, 0, 'none')
+        y0 = (TOP + BOTTOM) / 2 - (s0.height + GAP * 3 + cb.height) / 2
+        place(cv, s0, W / 2, y0, u, 0, 'none')
+        place(cv, cb, W / 2, y0 + s0.height + GAP * 3, u, 0, 'none')
     elif u < G[12]:                    # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
         shk = qa(cv, u, CLIP_SCHOOL, G[5], a1, [G[7], G[8]], flash_at=G[8], shake_at=G[8])
     elif u < G[19]:                    # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの
