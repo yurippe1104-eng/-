@@ -263,7 +263,7 @@ def frame(t):
         stack(cv, [HIT], t, [F1], 'bon', top=TOP, bottom=TOP + 260)
         school(cv, t, [F1, F2, F3])
     elif t < L4:                                 # 白地：かぶりものキティ＋カウンター 330
-        stack(cv, [s_l3a, s_l3b, HOOD.resize((380, 437)), counter(330)], t, [L3, L3 + 0.84, L3, L3], top=TOP - 40)
+        stack(cv, [s_l3a, HOOD.resize((420, 483)), counter(330)], t, [L3, L3, L3], top=TOP - 40)
     elif t < INST:                               # 水そう：売れたら → カウンターが 330 → 5,980 に回る → 売れた画面
         k = min(1, max(0, (t - L4 - 0.84) / 0.6)); val = int(330 + (5980 - 330) * m.ease_out(k))
         sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 520, 600, t, L4 + 1.5, 999, 0, 0)
