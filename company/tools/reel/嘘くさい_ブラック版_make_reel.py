@@ -279,9 +279,7 @@ def draw_pip(cv, t):
     fr = Image.new('RGBA', (im.width + 8, im.height + 8), WH + (255,)); fr.paste(im, (4, 4))
     x = W - 70 - fr.width; y = 80
     cv.alpha_composite(fr, (x, y))
-    if PIP_LABEL is None:
-        PIP_LABEL = brush([('♪この曲で', 52, WH)], shadow=None)
-    cv.alpha_composite(PIP_LABEL, (x - PIP_LABEL.width - 20, y + fr.height // 2 - PIP_LABEL.height // 2))
+    # 「♪この曲で」の文字は入れない（社長 2026-12-16）
 
 LEAD = 1.45   # 「腹くくってんだよ」の「腹」（YouTube 0:59.0）から曲を入れる。そこから「嘘くせぇんだよ」まで
 l0 = [brush([('自分の実売データ', 120, WH)], sh=6), brush([('見てたら…', 120, WH)], sh=6)]  # 歌詞「腹くくってんだよ」は出さない（社長）
