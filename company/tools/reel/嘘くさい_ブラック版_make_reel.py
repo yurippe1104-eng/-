@@ -311,7 +311,7 @@ def frame_main(t):
         shk = t
     elif t < T3:    # その夢も その涙も ＋ キティ仕入れ
         p = t - T2; y = TOP
-        place(cv, l2, W / 2, y, t, T2, 'flip'); y += l2.height + GAP * 2
+        # 歌詞「その夢も その涙も」は出さない（社長：歌詞は嘘くせぇんだよだけ）
         for i, q in enumerate(p2): place(cv, q, W / 2, y, t, T2 + 0.1 + i * 0.08, 'drop'); y += q.height + GAP
         y += GAP
         img = bframe(slow_zoom(kitty_shop, p / (T3 - T2), 1.0, 1.3, 0.52, 0.45), 940, BOTTOM - y)
@@ -323,16 +323,14 @@ def frame_main(t):
         flash_red(cv, p); shk = p
     elif t < L4c:   # 綺麗な言葉で／包んだところで ＋ ピカチュウ仕入れ
         p = t - T4; y = TOP
-        li = 0 if t < L4b else 1; lt = [T4, L4b][li]
-        place(cv, l4[li], W / 2, y, t, lt, 'flip'); y += max(x.height for x in l4) + GAP * 2
+        # 歌詞「綺麗な言葉で／包んだところで」は出さない
         for i, q in enumerate(p4): place(cv, q, W / 2, y, t, T4 + 0.1 + i * 0.08, 'drop'); y += q.height + GAP
         y += GAP
         img = bframe(slow_zoom(pika_shop, p / (L4c - T4), 1.0, 1.35, 0.47, 0.5), 940, BOTTOM - y)
         place(cv, img, W / 2, y + (BOTTOM - y - img.height) / 2, t, T4, 'bon')
     elif t < T6:    # 「中身がねぇなら」で売れた画面 → 嘘くせぇぇんだよ③でダーン
-        p = t - T5; top_h = max(USO_MID[0].height, l4[2].height)
-        if t < T5: place(cv, l4[2], W / 2, TOP + (top_h - l4[2].height) / 2, t, L4c, 'flip')
-        else: daan(cv, USO_MID[0], W / 2, TOP + (top_h - USO_MID[0].height) / 2, t, T5)
+        p = t - T5; top_h = USO_MID[0].height   # 「中身がねぇなら」の歌詞は出さない
+        if t >= T5: daan(cv, USO_MID[0], W / 2, TOP + (top_h - USO_MID[0].height) / 2, t, T5)
         y0 = TOP + top_h + GAP * 2; y1 = BOTTOM - t5.height - GAP * 2
         img = sold_full_img(pika_full, pika_pb, 940, y1 - y0, t, T5 + 1 * B, T5 + 2 * B, 1005, 720)
         place(cv, img, W / 2, y0 + (y1 - y0 - img.height) / 2, t, L4c, 'bon')
