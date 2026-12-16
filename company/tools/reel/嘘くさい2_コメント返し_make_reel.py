@@ -42,7 +42,7 @@ def piece(*boxes):
     out = Image.new('RGB', (sum(i.width for i in ims), h), (255, 255, 255)); x = 0
     for i in ims: out.paste(i, (x, 0)); x += i.width
     return out
-def clip_card(rows, maxw=900):
+def clip_card(rows, maxw=920):
     """切り抜いた行を白いカードに積む（幅いっぱいまで拡大）"""
     sc = min(2.3, min(maxw / r.width for r in rows))
     rs = [r.resize((int(r.width * sc), int(r.height * sc)), Image.LANCZOS) for r in rows]
@@ -74,10 +74,10 @@ def real_card(rows, maxw=1000):
     out = Image.new('RGBA', im.size, (0, 0, 0, 0)); mk = Image.new('L', im.size, 0)
     ImageDraw.Draw(mk).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 26, fill=255); out.paste(im, (0, 0), mk)
     return out
-CLIP_SCHOOL = real_card([piece((140, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])   # しかもお金がないと言ってるのに／スクール通えたのかな？
-CLIP_CARD = real_card([piece((140, 512, 536, 562)), piece((536, 512, 966, 562))])                          # カードで使えるお金も／ほとんどないらしいので
-CLIP_KAKEI = real_card([piece((972, 512, 1050, 562), (140, 570, 790, 622))])                               # この方の家計はどうなってるんだろうか。（1行）
-CLIP_GUTS = real_card([piece((140, 630, 462, 688)), piece((462, 630, 1035, 688))])                         # ガッツがあるとか／そういう次元ではない気がする。
+CLIP_SCHOOL = clip_card([piece((140, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])   # しかもお金がないと言ってるのに／スクール通えたのかな？
+CLIP_CARD = clip_card([piece((140, 512, 536, 562)), piece((536, 512, 966, 562))])                          # カードで使えるお金も／ほとんどないらしいので
+CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 790, 622))])                               # この方の家計はどうなってるんだろうか。（1行）
+CLIP_GUTS = clip_card([piece((140, 630, 462, 688)), piece((462, 630, 1035, 688))])                         # ガッツがあるとか／そういう次元ではない気がする。
 
 
 # ---- コメント全体に赤で線・枠（強調したいところ）。順番に引かれていく ----
