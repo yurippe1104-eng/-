@@ -41,6 +41,25 @@ CLIP_CARD = clip_card([piece((140, 512, 422, 562)), piece((422, 512, 694, 562)),
 CLIP_GUTS = clip_card([piece((140, 630, 462, 688)), piece((462, 630, 735, 688)), piece((735, 630, 1035, 688))])
 CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 340, 622)), piece((340, 570, 576, 622)), piece((576, 570, 790, 622))])
 
+
+# ---- コメント全体に赤で線・枠（強調したいところ）。順番に引かれていく ----
+CM_CROP = (130, 95, 1090, 700)                      # 文字のところだけ切り抜いて大きく
+MARKS = [  # (種類, x0, y0, x1, y1, 出る時間) 座標は元の画像
+    ('line', 146, 160, 1069, 196, 0.25), ('line', 146, 220, 565, 256, 0.45),   # 小学生の子供2人と…大変だと思うんだけど
+    ('box', 146, 276, 1046, 321, 0.85), ('box', 142, 337, 255, 379, 0.95),     # お金がないのにスクール通えたのかな？（枠）
+    ('line', 694, 400, 1045, 436, 1.35), ('line', 149, 461, 683, 496, 1.55),   # 妊娠中、出産後にスクール行ってる時間あるのか
+    ('line', 148, 520, 1042, 556, 1.95), ('line', 146, 580, 785, 616, 2.15),   # カードで使える…家計はどうなってるんだろうか
+    ('line', 148, 639, 1021, 675, 2.55),                                        # ガッツがあるとか…
+]
+def comment_marked(t, maxw=980, maxh=1000):
+    im = cm.copy().convert('RGB'); d = ImageDraw.Draw(im)
+    for kind, x0, y0, x1, y1, st in MARKS:
+        if t < st: continue
+        k = min(1, (t - st) / 0.25); xe = x0 + (x1 - x0) * k
+        if kind == 'line': d.line((x0, y1 + 5, xe, y1 + 5), fill=RD, width=7)
+        elif k > 0: d.rounded_rectangle((x0 - 6, y0 - 6, x1 + 6, y1 + 6), 8, outline=RD, width=6)
+    return m.bframe(im.crop(CM_CROP), maxw, maxh, border=6)
+
 def L(t, s=110, c=WH, sh=7): return brush([(t, s, c)], sh=sh)
 def G(t, s=80): return brush([(t, s, GR)], shadow=None)
 s0 = G('こんなコメント来た…', 86)
@@ -50,6 +69,7 @@ a1 = [L('人生 変えたかったから', 110), brush([('払った', 230, RD)],
 q2 = [L('カードで使えるお金も', 100), L('ほとんどないらしい…？', 100)]
 q3 = [L('家計どうなってんの？', 110)]
 a2 = [L('カード？', 120), L('持ってるに', 130), brush([('決まってんじゃん', 150, RD)], sh=8), L('仕入れに 使ってないだけ', 100)]
+a3 = [L('家計？', 120), L('ご心配なく', 120), brush([('月利30万', 190, RD)], sh=10), L('せどりで 稼いでます', 100)]   # 家計の答え（案A・社長確認中）
 e1 = [L('そう。', 110), brush([('覚悟の次元', 170, RD)], sh=9)]
 e2 = [L('3児ママでも', 130), brush([('やる人はやる', 160, RD)], sh=9)]
 
@@ -60,6 +80,9 @@ def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP
     for it, st in zip(items, starts):
         place(cv, it, W / 2, y, t, st, style); y += it.height + gap
 
+C1 = T4 + 3 * B        # カードの答えが出る所（約7.0秒）
+C2 = C1 + 4.6 * B      # 家計の切り抜きが出る所（約9.1秒）
+
 def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t - LEAD
@@ -68,20 +91,23 @@ def frame_core(t):
         if t < LEAD: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, t, 0, 'none')
         else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, 0, 'flip')   # 歌詞「嘘くせぇんだよ」は出さない（社長）
         y = TOP + top_h + GAP * 2
-        place(cv, COMMENT_BIG, W / 2, y + (BOTTOM - y - COMMENT_BIG.height) / 2, t, 0, 'none')
+        cb = comment_marked(t); place(cv, cb, W / 2, y + (BOTTOM - y - cb.height) / 2, t, 0, 'none')
     elif u < T3:                       # コメントの切り抜き：お金がないのにスクール通えたのかな？
         stack_at(cv, [CLIP_SCHOOL], u, [T2], 'bon')
     elif u < T4:                       # 嘘くせぇんだよ② → 人生変えたかったから払った
         stack_at(cv, a1, u, [T3, T3 + B], 'bon')
         if u >= T3 + B: shk = u - T3 - B
         m.flash_red(cv, u - T3)
-    elif u < L4c:                      # コメントの切り抜き：カードで使えるお金もほとんどないらしいので
+    elif u < C1:                       # コメントの切り抜き：カードで使えるお金もほとんどないらしいので
         stack_at(cv, [CLIP_CARD], u, [T4], 'bon')
+    elif u < C2:                       # すぐ答える：カード？持ってるに決まってんじゃん 仕入れに使ってないだけ
+        stack_at(cv, a2, u, [C1, C1 + B, C1 + B + 0.15, C1 + 3 * B], 'bon')
+        if u >= C1 + B: shk = u - C1 - B
     elif u < T5:                       # コメントの切り抜き：この方の家計はどうなってるんだろうか
-        stack_at(cv, [CLIP_KAKEI], u, [L4c], 'bon')
-    elif u < T6:                       # 嘘くせぇんだよ③ → カード？持ってるに決まってんじゃん
-        stack_at(cv, a2, u, [T5, T5 + B, T5 + B + 0.15, T5 + 4 * B], 'bon')
-        if u >= T5 + B: shk = u - T5 - B
+        stack_at(cv, [CLIP_KAKEI], u, [C2], 'bon')
+    elif u < T6:                       # 嘘くせぇんだよ③ → 家計の答え
+        stack_at(cv, a3, u, [T5, T5 + B, T5 + 2 * B, T5 + 4 * B], 'bon')
+        if u >= T5 + 2 * B: shk = u - T5 - 2 * B
         m.flash_red(cv, u - T5)
     elif u < T7:                       # コメント「ガッツがあるとかそういう次元ではない気がする」→ そう。覚悟の次元
         if u < T6 + 2 * B: stack_at(cv, [CLIP_GUTS], u, [T6], 'bon')
@@ -105,9 +131,9 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(0.7, 'コメント 0秒〜'), (O + 1.0, 'わかる 1.5秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '払った 5.1秒〜'),
-               (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, 'カード？ 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
-               (O + 15.0, 'ガッツの次元 16.0秒〜'), (O + 16.3, '覚悟の次元'), (O + 18.9, 'やる人はやる 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
+        pts = [(0.7, 'コメント 0秒〜'), (O + 1.7, 'わかる（線が全部出た所）'), (O + 3.2, 'スクール代は？'), (O + 5.3, '払った'),
+               (O + 6.5, 'カードのお金も'), (O + 8.6, 'カード？ すぐ答える'), (O + 9.9, '家計は？'), (O + 12.8, '家計の答え 10.4秒〜'),
+               (O + 15.0, 'ガッツの次元'), (O + 16.3, '覚悟の次元'), (O + 18.9, 'やる人はやる'), (O + 21.5, 'フォロー')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
