@@ -223,7 +223,7 @@ t5 = brush([('…わたしが一番信じてない', 80, GR)], shadow=None, thic
 s6a = brush([('でも、全部', 110, WH)]); s6b = brush([('本当に', 130, WH), ('売れた', 160, RD), ('のよ', 130, WH)], sh=8)
 s7a = brush([('嘘みたいでしょ？', 140, WH)], sh=8); s7b = brush([('わたしも最初は', 96, GR)], shadow=None, thick=0); s7c = brush([('そう思ってた', 96, GR)], shadow=None, thick=0)
 
-def ribbon_b(lines=None, heart=True):
+def ribbon_b(lines=None, heart=False):  # ハートは入れない（社長 2026-12-16）
     im = Image.new('RGBA', (980, 400), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rectangle((30, 30, 950, 370), fill=(170, 10, 25))
     rng = random.Random(5)
