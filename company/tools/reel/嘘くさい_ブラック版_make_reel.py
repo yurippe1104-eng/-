@@ -223,19 +223,27 @@ t5 = brush([('…わたしが一番信じてない', 80, GR)], shadow=None, thic
 s6a = brush([('でも、全部', 110, WH)]); s6b = brush([('本当に', 130, WH), ('売れた', 160, RD), ('のよ', 130, WH)], sh=8)
 s7a = brush([('嘘みたいでしょ？', 140, WH)], sh=8); s7b = brush([('わたしも最初は', 96, GR)], shadow=None, thick=0); s7c = brush([('そう思ってた', 96, GR)], shadow=None, thick=0)
 
-def ribbon_b():
+def ribbon_b(lines=None, heart=True):
     im = Image.new('RGBA', (980, 400), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rectangle((30, 30, 950, 370), fill=(170, 10, 25))
     rng = random.Random(5)
     for x in range(30, 951, 6):   # 筆でぬったような端
         d.rectangle((x, 30 - rng.randint(0, 18), x + 6, 30), fill=(170, 10, 25)); d.rectangle((x, 370, x + 6, 370 + rng.randint(0, 18)), fill=(170, 10, 25))
     y = 62
-    for t, sz in [('フォローすると', 62), ('スキマ時間で ごほうび代を稼ぐ', 62), ('ヒントが届くよ', 74)]:
+    lines = lines or END_LINES
+    for t, sz in lines:
         d.text((490, y), t, font=BF(sz), fill=WH, anchor='mt', stroke_width=1, stroke_fill=WH); y += sz + 36
-    hx = 490 + BF(74).getlength('ヒントが届くよ') / 2 + 16; hy = y - 74 - 36 + 26; r = 15
+    if not heart: return im
+    lt, ls = lines[-1]; hx = 490 + BF(ls).getlength(lt) / 2 + 16; hy = y - ls - 36 + 26; r = 15
     d.ellipse((hx, hy, hx + 2 * r, hy + 2 * r), fill=WH); d.ellipse((hx + 2 * r - 4, hy, hx + 4 * r - 4, hy + 2 * r), fill=WH)
     d.polygon([(hx + 1, hy + r + 6), (hx + 4 * r - 5, hy + r + 6), (hx + 2 * r - 2, hy + 3.4 * r)], fill=WH)
     return im
+END_OPTS = {
+    'A': [('フォローすると', 62), ('嘘くさいけど本当に', 66), ('売れるものがわかるよ', 70)],
+    'B': [('嘘くさいと思った人ほど', 64), ('フォローして', 64), ('確かめてね', 76)],
+    'C': [('フォローすると', 62), ('まだまだ出てくるよ', 66), ('嘘くさい実売', 80)],
+}
+END_LINES = END_OPTS[os.environ.get('END', 'A')]
 RIB = ribbon_b()
 def button_b():
     im = Image.new('RGBA', (700, 190), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
