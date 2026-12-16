@@ -119,6 +119,30 @@ def flash(cv, p, dur=0.12):
         cv.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(200 * (1 - p / dur)))))
 
 
+
+# ---- 売れた画面（全体）：金額まで見せる。商品名は「キティ」「ピカチュウ」以外をぼかす ----
+def soldfull(fn, crop, blurs, price_box):
+    im = vivid(Image.open(D + fn), 1.1)
+    for b in blurs: im = blur_box(im, b, 16)
+    x0, y0 = crop[:2]
+    return im.crop(crop), (price_box[0] - x0, price_box[1] - y0, price_box[2] - x0, price_box[3] - y0)
+kitty_full, kitty_pb = soldfull('キティ_売れた.jpg', (30, 15, 1000, 1523),
+    [(40, 1135, 469, 1210), (622, 1135, 1040, 1210), (40, 1208, 820, 1285)], (30, 1430, 400, 1523))
+pika_full, pika_pb = soldfull('ピカチュウ_売れた.jpg', (30, 10, 910, 1393),
+    [(36, 1035, 495, 1102), (730, 1035, 950, 1102), (36, 1100, 665, 1165)], (30, 1300, 360, 1393))
+
+def sold_full_img(img, pb, maxw, maxh, t, t0, tz, info_y, info_x1):
+    """売れた画面。t0 で金額を赤枠で囲みドクン、tz から「商品名〜金額」の部分へグッと寄る（横幅はそのまま）"""
+    im = img.convert('RGB').copy()
+    if t >= t0:
+        d = ImageDraw.Draw(im); k = t - t0
+        pad = 8 + (14 * math.sin(min(k, 0.4) / 0.4 * math.pi) if k < 0.4 else 0)
+        d.rounded_rectangle((pb[0] - pad + 10, pb[1] - pad, pb[2] + pad, pb[3] + pad), 16, outline=RD, width=12)
+    if t >= tz:
+        k = ease_out((t - tz) / 0.35); y0 = info_y * k; x1 = im.width + (info_x1 - im.width) * k
+        im = im.crop((0, int(y0), int(x1), im.height))
+    return bframe(im, maxw, maxh)
+
 # ================= ブラック版 =================
 INK = (14, 13, 13)
 def black_bg():
@@ -188,7 +212,7 @@ L4b, L4c = 6.64, 8.44          # 「包んだところで」「中身がねぇ�
 TOTAL = END + 8 * B
 
 USO_BIG = [brush([('嘘くせぇ', 250, WH)], sh=10), brush([('んだよ', 250, WH)], sh=10)]
-USO_MID = [brush([('嘘くせぇ', 190, WH)], sh=9), brush([('んだよ', 190, WH)], sh=9)]
+USO_MID = [brush([('嘘くせぇんだよ', 150, WH)], sh=8)]
 h1 = brush([('自分の利益商品 見てたら…', 66, GR)], shadow=None, thick=0)
 l2 = lyric('その夢も その涙も'); l4 = [lyric('綺麗な言葉で'), lyric('包んだところで'), lyric('中身がねぇなら')]
 p2 = [brush([('330円', 180, RD), ('で', 90, WH)], sh=6), brush([('買ったキティが', 90, WH)], sh=5)]
@@ -246,9 +270,9 @@ def frame(t):
         img = bframe(slow_zoom(kitty_shop, p / (T3 - T2), 1.0, 1.3, 0.52, 0.45), 940, BOTTOM - y)
         place(cv, img, W / 2, y + (BOTTOM - y - img.height) / 2, t, T2, 'bon')
     elif t < T4:    # 嘘くせぇんだよ② ＋ キティ売れた
-        p = t - T3; y0, y1 = sold_scene(cv, t, T3, p3)
-        img = bframe(kitty_sold, 900, y1 - y0); place(cv, img, W / 2, y0 + (y1 - y0 - img.height) / 2, t, T3 + 0.05, 'bon')
-        place(cv, p3, W / 2, BOTTOM - p3.height, t, T3 + 0.15, 'bon')
+        p = t - T3; y0 = TOP + USO_MID[0].height + GAP * 2; daan(cv, USO_MID[0], W / 2, TOP, t, T3)
+        img = sold_full_img(kitty_full, kitty_pb, 940, BOTTOM - y0, t, T3 + 1 * B, T3 + 2 * B, 1095, 640)
+        place(cv, img, W / 2, y0 + (BOTTOM - y0 - img.height) / 2, t, T3 + 0.05, 'bon')
         flash_red(cv, p); shk = p
     elif t < T5:    # 綺麗な言葉で… ＋ ピカチュウ仕入れ
         p = t - T4; y = TOP
@@ -259,9 +283,10 @@ def frame(t):
         img = bframe(slow_zoom(pika_shop, p / (T5 - T4), 1.0, 1.35, 0.47, 0.5), 940, BOTTOM - y)
         place(cv, img, W / 2, y + (BOTTOM - y - img.height) / 2, t, T4, 'bon')
     elif t < T6:    # 嘘くせぇぇんだよ③ ＋ ピカチュウ売れた
-        p = t - T5; y0, y1 = sold_scene(cv, t, T5, p5, t5)
-        img = bframe(pika_sold, 900, y1 - y0); place(cv, img, W / 2, y0 + (y1 - y0 - img.height) / 2, t, T5 + 0.05, 'bon')
-        place(cv, p5, W / 2, BOTTOM - t5.height - GAP - p5.height, t, T5 + 0.15, 'bon')
+        p = t - T5; y0 = TOP + USO_MID[0].height + GAP * 2; daan(cv, USO_MID[0], W / 2, TOP, t, T5)
+        y1 = BOTTOM - t5.height - GAP * 2
+        img = sold_full_img(pika_full, pika_pb, 940, y1 - y0, t, T5 + 1 * B, T5 + 2 * B, 1005, 720)
+        place(cv, img, W / 2, y0 + (y1 - y0 - img.height) / 2, t, T5 + 0.05, 'bon')
         place(cv, t5, W / 2, BOTTOM - t5.height, t, T5 + 5 * B, 'flip')
         flash_red(cv, p); shk = p
     elif t < T7:    # でも、全部 本当に売れたのよ
@@ -289,8 +314,8 @@ def frame(t):
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     if mode == 'board':
-        pts = [(1.6, '嘘くせぇんだよ1 0秒〜'), (3.3, 'その夢も 1.9秒〜'), (5.2, '嘘くせぇんだよ2 3.6秒〜'), (6.0, '綺麗な言葉で 5.5秒〜'), (9.5, '中身がねぇなら 8.4秒〜'),
-               (11.5, '嘘くせぇんだよ3 10.4秒〜'), (14.2, '一番信じてない'), (16.2, '本当に売れたのよ 14.6秒〜'), (18.9, '最後の一言 16.4秒〜'), (21.5, 'フォロー 19.2秒〜')]
+        pts = [(1.6, '嘘くせぇんだよ1 0秒〜'), (3.3, 'その夢も 1.9秒〜'), (4.2, '嘘くせぇんだよ2 3.6秒〜'), (5.4, '金額に寄る'), (9.5, '中身がねぇなら 8.4秒〜'),
+               (10.9, '嘘くせぇんだよ3 10.4秒〜'), (14.2, '一番信じてない'), (16.2, '本当に売れたのよ 14.6秒〜'), (18.9, '最後の一言 16.4秒〜'), (21.5, 'フォロー 19.2秒〜')]
         tw, th = 360, 640; cols = 5
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * 2 + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
