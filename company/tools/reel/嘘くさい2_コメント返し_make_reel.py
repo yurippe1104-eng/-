@@ -15,6 +15,7 @@ cm = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg'
 cm = m.blur_box(cm, (15, 15, 130, 120), 22); cm = m.blur_box(cm, (130, 20, 600, 95), 22)
 cm = cm.crop((0, 0, cm.width, 720))   # 下のボタンは入れない
 COMMENT = m.bframe(cm, 940, 700, border=6)
+COMMENT_BIG = m.bframe(cm, 980, 1000, border=6)   # 読めるように大きく
 
 
 # ---- コメントの文を切り抜いて大きく見せる（社長の希望）----
@@ -58,17 +59,15 @@ def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP
 
 def frame_core(t):
     cv = m.BG.copy(); shk = None
-    if t < LEAD:                       # こんなコメント来た…
-        y = TOP; place(cv, s0, W / 2, y, t, 0, 'none'); y += s0.height + GAP * 2
-        place(cv, COMMENT, W / 2, y + (BOTTOM - y - COMMENT.height) / 2, t, 0, 'none')
-        return cv
     u = t - LEAD
-    if u < T2:                         # 嘘くせぇんだよ①
-        y = TOP
-        for i, q in enumerate(m.USO_BIG): daan(cv, q, W / 2, y, u, i * 0.12); y += q.height + GAP
-        y += GAP; place(cv, s1, W / 2, y, u, 2 * B, 'flip'); y += s1.height + GAP * 2
-        c = m.bframe(cm, 800, BOTTOM - y, border=6); place(cv, c, W / 2, y + (BOTTOM - y - c.height) / 2, u, 0, 'none')
-        shk = u
+    if u < T2:                         # コメントは同じ大きさ・同じ場所のまま。上の文字だけ切り替える
+        top_h = max(s0.height, m.USO_MID[0].height, s1.height)
+        if t < LEAD: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, t, 0, 'none')
+        elif u < 2 * B:
+            daan(cv, m.USO_MID[0], W / 2, TOP + (top_h - m.USO_MID[0].height) / 2, u, 0); shk = u
+        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, 2 * B, 'flip')
+        y = TOP + top_h + GAP * 2
+        place(cv, COMMENT_BIG, W / 2, y + (BOTTOM - y - COMMENT_BIG.height) / 2, t, 0, 'none')
     elif u < T3:                       # コメントの切り抜き：お金がないのにスクール通えたのかな？
         stack_at(cv, [CLIP_SCHOOL], u, [T2], 'bon')
     elif u < T4:                       # 嘘くせぇんだよ② → 人生変えたかったから払った
@@ -107,7 +106,7 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(0.7, 'コメント 0秒〜'), (O + 1.5, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '嘘くせぇんだよ2 5.1秒〜'),
+        pts = [(0.7, 'コメント 0秒〜'), (O + 0.5, '嘘くせぇんだよ1 1.5秒〜'), (O + 1.5, 'わかる 2.4秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '嘘くせぇんだよ2 5.1秒〜'),
                (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, '嘘くせぇんだよ3 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
                (O + 16.2, 'ほんとの話 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
