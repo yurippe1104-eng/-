@@ -111,7 +111,19 @@ a3 = [L('家計？', 130), brush([('せどりで', 170, RD)], sh=10), brush([('�
 e1 = [L('そう。', 110), brush([('覚悟の次元', 170, RD)], sh=9)]
 e2 = [L('3児ママでも', 130), brush([('やる人はやる', 160, RD)], sh=9)]
 
-RIB2 = m.ribbon_b([('本気で', 66), ('人生変えたい人は', 72), ('フォローしてね', 72)])   # 最後の帯 A案（社長）
+def big_ribbon(lines):
+    """最後の帯：「本気で人生変えたい人はフォローしてね」を大きく（社長 2026-12-16）"""
+    import random
+    hh = 64 + sum(sz + 40 for _, sz in lines) + 24
+    im = Image.new('RGBA', (1040, hh + 60), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((20, 30, 1020, 30 + hh), fill=(170, 10, 25)); rng = random.Random(5)
+    for x in range(20, 1021, 6):
+        d.rectangle((x, 30 - rng.randint(0, 18), x + 6, 30), fill=(170, 10, 25)); d.rectangle((x, 30 + hh, x + 6, 30 + hh + rng.randint(0, 18)), fill=(170, 10, 25))
+    y = 30 + 50
+    for t, sz in lines:
+        d.text((520, y), t, font=m.BF(sz), fill=WH, anchor='mt', stroke_width=1, stroke_fill=WH); y += sz + 40
+    return im
+RIB2 = big_ribbon([('本気で', 104), ('人生変えたい人は', 112), ('フォローしてね', 118)])   # 最後の帯 A案（社長）・大きく
 
 def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP * 2):
     y = (top + bottom) / 2 - (stack_heights(items) + (gap - GAP) * (len(items) - 1)) / 2
@@ -144,7 +156,7 @@ def frame_core(t):
     elif u < BT[34]:                   # 3児ママでも やる人はやる
         stack_at(cv, e2, u, [BT[31], BT[32]], 'bon')
     else:                              # 本気で人生変えたい人はフォローしてね
-        p = u - BT[34]; y = 650
+        p = u - BT[34]; y = (TOP + BOTTOM) / 2 - (RIB2.height + 60 + m.BTN.height) / 2
         place(cv, RIB2, W / 2, y, u, BT[34], 'drop')
         sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B2))) if p > 0.4 else 1
         place(cv, m.BTN, W / 2, y + RIB2.height + 60, u, BT[34] + 0.25, 'bon', zoom=sc)
