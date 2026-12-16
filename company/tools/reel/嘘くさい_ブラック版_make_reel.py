@@ -243,7 +243,7 @@ END_OPTS = {
     'B': [('嘘くさいと思った人ほど', 64), ('フォローして', 64), ('確かめてね', 76)],
     'C': [('フォローすると', 62), ('まだまだ出てくるよ', 66), ('嘘くさい実売', 80)],
 }
-END_LINES = END_OPTS[os.environ.get('END', 'A')]
+END_LINES = END_OPTS[os.environ.get('END', 'C')]  # C案に決定（社長 2026-12-16）
 RIB = ribbon_b()
 def button_b():
     im = Image.new('RGBA', (700, 190), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
