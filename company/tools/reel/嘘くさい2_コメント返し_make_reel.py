@@ -23,8 +23,9 @@ m.ensure_pip = _ensure_pip
 BT = [0.14, 0.6, 1.07, 1.51, 1.95, 2.41, 2.86, 3.32, 3.76, 4.23, 4.67, 5.11, 5.57, 6.01, 6.46, 6.92, 7.36, 7.83, 8.27, 8.73,
       9.17, 9.64, 10.08, 10.52, 10.98, 11.42, 11.89, 12.33, 12.79, 13.24, 13.68, 14.14, 14.58, 15.05, 15.49]
 B2 = 0.453
-OUT = m.ROOT + '/company/videos/嘘くさい2_コメント返し.mp4'
-OUT_M = m.ROOT + '/company/videos/嘘くさい2_コメント返し_曲入り.mp4'
+ENDV = os.environ.get('END2', 'E')   # 最後の画面：C＝ママでもできるか確かめたい人は / E＝私にできたならあなたにもできる（社長 2026-12-16 両方作る）
+OUT = m.ROOT + f'/company/videos/嘘くさい2_コメント返し_{ENDV}.mp4'
+OUT_M = m.ROOT + f'/company/videos/嘘くさい2_コメント返し_曲入り_最後{ENDV}.mp4'
 
 # コメント画像：名前とアイコンはぼかす
 cm = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg').convert('RGB')
@@ -123,8 +124,13 @@ def big_ribbon(lines):
     for t, sz in lines:
         d.text((520, y), t, font=m.BF(sz), fill=WH, anchor='mt', stroke_width=1, stroke_fill=WH); y += sz + 40
     return im
-RIB2 = big_ribbon([('本気で', 104), ('人生変えたい人は', 112), ('フォローしてね', 118)])   # 最後の帯 A案（社長）・大きく
+RIB2 = big_ribbon([('フォローしてね', 120)])
 
+END_ITEMS = {
+    'C': [L('ママでも', 130), brush([('できるか', 180, RD)], sh=10), L('確かめたい人は', 110), None],
+    'E': [L('私にできたなら', 120), L('あなたにも', 140), brush([('できる', 230, RD)], sh=10), None],
+}
+for v in END_ITEMS.values(): v[-1] = RIB2
 def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP * 2):
     y = (top + bottom) / 2 - (stack_heights(items) + (gap - GAP) * (len(items) - 1)) / 2
     for it, st in zip(items, starts):
@@ -156,8 +162,8 @@ def frame_core(t):
     elif u < BT[34]:                   # 3児ママでも やる人はやる
         stack_at(cv, e2, u, [BT[31], BT[32]], 'bon')
     else:                              # 本気で人生変えたい人はフォローしてね
-        y = (TOP + BOTTOM) / 2 - RIB2.height / 2      # 「今すぐフォロー！」のボタンは出さない（社長 2026-12-16）
-        place(cv, RIB2, W / 2, y, u, BT[34], 'drop')
+        items = END_ITEMS[ENDV]
+        stack_at(cv, items, u, [BT[34] + k * 0.15 for k in range(len(items))], 'bon', gap=GAP * 3)   # 「今すぐフォロー！」は出さない
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
@@ -178,7 +184,7 @@ if __name__ == '__main__':
         for i, (t, lab) in enumerate(pts):
             x = 20 + (i % cols) * (tw + 20); y = 20 + (i // cols) * (th + 70)
             bd.paste(frame(t).resize((tw, th)), (x, y + 50)); dd.text((x, y + 5), lab, font=m.F(30, True), fill=(60, 60, 60))
-        out = m.ROOT + '/company/videos/嘘くさい2_コメント返し_絵コンテ.png'; bd.save(out); print(out)
+        out = m.ROOT + f'/company/videos/嘘くさい2_コメント返し_絵コンテ_最後{ENDV}.png'; bd.save(out); print(out)
     else:
         pr = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(m.FPS), '-i', '-',
                                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
