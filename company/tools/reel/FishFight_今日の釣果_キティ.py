@@ -152,19 +152,55 @@ def ink_kanji(ch='釣'):
 KANJI = ink_kanji()
 SEAL = Image.new('RGBA', (110, 110), (0, 0, 0, 0)); ImageDraw.Draw(SEAL).ellipse((4, 4, 106, 106), fill=(215, 30, 30))
 
+# ---- もっとPVに寄せる（社長 2026-12-16「もっと似せていい」）----
+def fish_hood(size=300):
+    """キティの顔に、魚のかぶりもの（青い魚の頭）をかぶせる"""
+    face = m.kitty_face.crop((110, 110, 490, 490)).resize((int(size * 0.56),) * 2, Image.LANCZOS)
+    mk = Image.new('L', face.size, 0); ImageDraw.Draw(mk).ellipse((0, 0, face.width - 1, face.height - 1), fill=255)
+    w, h = size, int(size * 1.15); im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.ellipse((w * 0.04, 0, w * 0.96, h * 0.92), fill=(120, 200, 235, 255), outline=(30, 80, 130), width=6)       # 魚の頭
+    d.ellipse((w * 0.12, h * 0.05, w * 0.88, h * 0.40), fill=(80, 165, 215, 255))                                  # 背中の色
+    d.polygon([(w * 0.40, h * 0.02), (w * 0.50, -h * 0.02), (w * 0.62, h * 0.03)], fill=(60, 140, 200, 255))
+    for ex in (0.27, 0.73):                                                                                         # 魚の目
+        d.ellipse((w * ex - 26, h * 0.20 - 26, w * ex + 26, h * 0.20 + 26), fill=(255, 255, 255), outline=(30, 80, 130), width=4)
+        d.ellipse((w * ex - 11, h * 0.20 - 8, w * ex + 11, h * 0.20 + 14), fill=(15, 15, 20))
+    fx, fy = int(w / 2 - face.width / 2), int(h * 0.30)
+    d.ellipse((fx - 10, fy - 10, fx + face.width + 10, fy + face.height + 10), fill=(235, 240, 245), outline=(30, 80, 130), width=5)
+    im.paste(face, (fx, fy), mk)
+    return im
+HOOD = fish_hood(300)
+def tank_far(t):
+    """真っ暗な部屋に、光る水そうが1つ。そこへ寄っていく"""
+    cv = Image.new('RGBA', (W, H), (6, 8, 18, 255))
+    k = m.ease_out(t / 0.9); tw = int(520 + 520 * k); th = int(tw * 0.62)
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(glow).rectangle((W / 2 - tw / 2 - 40, H / 2 - th / 2 - 60, W / 2 + tw / 2 + 40, H / 2 + th / 2), fill=(90, 110, 255, 90))
+    cv.alpha_composite(glow.filter(ImageFilter.GaussianBlur(50)))
+    tk = tank(t).resize((tw, th)); cv.alpha_composite(tk, (int(W / 2 - tw / 2), int(H / 2 - th / 2)))
+    hs = HOOD.resize((int(tw / 5), int(tw / 5 * 1.15)))
+    for i in range(4): cv.alpha_composite(hs, (int(W / 2 - tw / 2 + tw * (0.12 + i * 0.2)), int(H / 2 + th / 2 - hs.height - th * 0.12)))
+    d = ImageDraw.Draw(cv); d.rectangle((W / 2 - tw / 2 - 10, H / 2 + th / 2, W / 2 + tw / 2 + 10, H / 2 + th / 2 + 40), fill=(20, 20, 30))
+    return cv
+def counter(val, w=960):
+    """白地のPVみたいな数字のカウンター（水色のラベル＋数字）"""
+    f1 = ImageFont.truetype(m.FONT, 56); f2 = ImageFont.truetype(m.FONT, 100)
+    im = Image.new('RGBA', (w, 170), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 50, 360, 140), fill=(60, 200, 200)); d.text((180, 95), 'JUNK FIGHT', font=f1, fill=(255, 255, 255), anchor='mm')
+    d.text((380, 95), f'{val:08d}', font=f2, fill=(20, 20, 20), anchor='lm')
+    return im
+
 def stack(cv, items, t, starts, style='bon', top=TOP + 170, bottom=BOTTOM, gap=GAP * 2):
     hs = sum(i.height for i in items) + gap * (len(items) - 1); y = top + (bottom - top - hs) / 2
     for it, st in zip(items, starts):
         place(cv, it, W / 2, y, t, st, style); y += it.height + gap
 
 def frame(t):
-    if t < L1: cv = tank(t)
-    elif t < L2: cv = white_sketch(t)
+    if t < L1: cv = tank_far(t)
     elif t < F1: cv = white_sketch(t)
-    elif t < L4: cv = black_sketch(t)
+    elif t < L3: cv = black_sketch(t)
+    elif t < L4: cv = white_sketch(t)
     else: cv = tank(t)
-    if t < L1:                                   # 水そうの前で「今日の釣果」
-        stack(cv, [T([('今日の釣果', 170, YE)], sh=9)], t, [0.0], 'bon', top=TOP)
+    if t < L1:                                   # 暗い部屋の光る水そう（魚のかぶりものキティが4人）へ寄る
+        stack(cv, [T([('今日の釣果', 170, YE)], sh=9)], t, [0.0], 'bon', top=TOP - 60, bottom=TOP + 200)
     elif t < L2:                                 # 白地の線画：今日も 棚の海へ 出航だ！
         stack(cv, s_l1, t, [L1, L1 + 1.26], top=TOP)
     elif t < F1:                                 # 墨の大きな「釣」→ ワゴンの底！＋仕入れ写真
@@ -175,13 +211,13 @@ def frame(t):
     elif t < L3:                                 # 黒地：ヒット！ヒット！ヒット！ キティ魚の群れが1列ずつ
         stack(cv, [HIT], t, [F1], 'bon', top=TOP, bottom=TOP + 260)
         school(cv, t, [F1, F2, F3])
-    elif t < L4:                                 # 330円の 小さな魚（群れはそのまま泳ぐ）
-        school(cv, t, [0, 0, 0])
-        cv.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, 110)))
-        stack(cv, [s_l3a, s_l3b], t, [L3, L3 + 0.84], top=TOP, bottom=BOTTOM)
-    elif t < INST:                               # 水そう：売れたら 5,980円！ → 売れた画面
-        sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 560, 700, t, L4 + 1.26, 999, 0, 0)
-        stack(cv, [s_l4a, s_l4b, sold], t, [L4, L4 + 0.84, L4 + 0.42], top=TOP - 40)
+    elif t < L4:                                 # 白地：かぶりものキティ＋カウンター 330
+        stack(cv, [s_l3a, s_l3b, HOOD.resize((380, 437)), counter(330)], t, [L3, L3 + 0.84, L3, L3], top=TOP - 40)
+    elif t < INST:                               # 水そう：売れたら → カウンターが 330 → 5,980 に回る → 売れた画面
+        k = min(1, max(0, (t - L4 - 0.84) / 0.6)); val = int(330 + (5980 - 330) * m.ease_out(k))
+        sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 520, 600, t, L4 + 1.5, 999, 0, 0)
+        stack(cv, [s_l4a, counter(val), s_l4b, sold], t, [L4, L4, L4 + 1.26, L4 + 1.5], top=TOP - 60, gap=GAP)
+        for i in range(4): cv.alpha_composite(HOOD.resize((150, 172)), (60 + i * 250, H - 260))
     else:                                        # 水そう：本日の魚拓 ＋ フォロー
         g = GYO if t < INST + 3.2 else GYO.resize((int(GYO.width * 0.78), int(GYO.height * 0.78)), Image.LANCZOS)
         if t < INST + 3.2: stack(cv, [g], t, [INST], 'drop', top=TOP - 60)
