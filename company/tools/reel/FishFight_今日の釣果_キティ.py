@@ -49,7 +49,7 @@ def T(parts, sh=8):
     if im.width > 980: im = im.resize((980, int(im.height * 980 / im.width)), Image.LANCZOS)
     return im
 HEAD = T([('今日の釣果', 120, YE)], sh=7)
-s_l1 = [T([('今日も', 150, WH)]), T([('棚の海へ', 170, WH)]), T([('出航だ！', 200, YE)])]
+s_l1 = [T([('ジャンクの海の', 150, WH)]), T([('大物探し', 210, YE)])]   # 社長 2026-12-16
 s_l2 = T([('ワゴンの底！', 160, WH)])
 HIT = T([('ヒット！', 200, YE)], sh=9)
 s_l3a = T([('330円', 260, RD)], sh=10); s_l3b = T([('の 小さな魚', 140, WH)])
@@ -166,7 +166,7 @@ def frame(t):
     if t < L1:                                   # 水そうの前で「今日の釣果」
         stack(cv, [T([('今日の釣果', 170, YE)], sh=9)], t, [0.0], 'bon', top=TOP)
     elif t < L2:                                 # 白地の線画：今日も 棚の海へ 出航だ！
-        stack(cv, s_l1, t, [L1, L1 + 0.84, L1 + 1.68], top=TOP)
+        stack(cv, s_l1, t, [L1, L1 + 1.26], top=TOP)
     elif t < F1:                                 # 墨の大きな「釣」→ ワゴンの底！＋仕入れ写真
         if t < L2 + 0.42:
             k = m.ease_out((t - L2) / 0.2); kj = KANJI.resize((int(KANJI.width * (1.6 - 0.6 * k)), int(KANJI.height * (1.6 - 0.6 * k))))
@@ -191,7 +191,7 @@ def frame(t):
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     if mode == 'board':
-        pts = [(0.5, '今日の釣果 0秒〜'), (3.5, '出航だ 0.9秒〜'), (4.4, '墨の「釣」 4.2秒〜'), (5.6, 'ワゴンの底'), (6.3, 'ヒット 6.1秒〜'),
+        pts = [(0.5, '今日の釣果 0秒〜'), (3.5, '大物探し 0.9秒〜'), (4.4, '墨の「釣」 4.2秒〜'), (5.6, 'ワゴンの底'), (6.3, 'ヒット 6.1秒〜'),
                (7.3, 'ヒット×3'), (9.5, '330円 7.7秒〜'), (12.6, '5,980円 10.6秒〜'), (15.5, '本日の魚拓 13.5秒〜'), (20.0, 'フォロー 16.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
