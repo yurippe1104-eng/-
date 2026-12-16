@@ -7,6 +7,22 @@ spec = importlib.util.spec_from_file_location('m', HERE + '/嘘くさい_ブラ�
 W, H, WH, RD, GR, GAP, TOP, BOTTOM, B = m.W, m.H, m.WH, m.RD, m.GR, m.GAP, m.TOP, m.BOTTOM, m.B
 brush, place, daan, stack_heights = m.brush, m.place, m.daan, m.stack_heights
 T2, T3, T4, T5, T6, T7, END, L4c, LEAD = m.T2, m.T3, m.T4, m.T5, m.T6, m.T7, m.END, m.L4c, m.LEAD
+# ---- 曲：「お前嘘臭ぇんだよスギ」（17秒のショート）をそのまま使う（社長 2026-12-16）----
+SONG_SRC = m.ROOT + '/company/data/嘘くさいリール2/曲_お前嘘臭ぇんだよスギ_画面録画.mp4'
+SONG_START = 6.30          # 録画の中で曲が始まる所
+SONG_END = 16.6            # 曲の長さ（約16.6秒）
+TOTAL = 17.4
+m.PIP_DIR = '/tmp/claude-0/s/060083454882/scratchpad/sugi/pip'
+def _ensure_pip():
+    if not os.path.isdir(m.PIP_DIR) or len(os.listdir(m.PIP_DIR)) < 480:
+        os.makedirs(m.PIP_DIR, exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(SONG_START), '-t', '16.6', '-i', SONG_SRC,
+                        '-vf', 'fps=30,crop=592:322:0:80,scale=360:196', '-q:v', '3', m.PIP_DIR + '/%04d.jpg'], check=True)
+m.ensure_pip = _ensure_pip
+# 曲の拍（約136BPM、1拍0.45秒）
+BT = [0.14, 0.6, 1.07, 1.51, 1.95, 2.41, 2.86, 3.32, 3.76, 4.23, 4.67, 5.11, 5.57, 6.01, 6.46, 6.92, 7.36, 7.83, 8.27, 8.73,
+      9.17, 9.64, 10.08, 10.52, 10.98, 11.42, 11.89, 12.33, 12.79, 13.24, 13.68, 14.14, 14.58, 15.05, 15.49]
+B2 = 0.453
 OUT = m.ROOT + '/company/videos/嘘くさい2_コメント返し.mp4'
 OUT_M = m.ROOT + '/company/videos/嘘くさい2_コメント返し_曲入り.mp4'
 
@@ -80,45 +96,36 @@ def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP
     for it, st in zip(items, starts):
         place(cv, it, W / 2, y, t, st, style); y += it.height + gap
 
-C1 = T4 + 3 * B        # カードの答えが出る所（約7.0秒）
-C2 = C1 + 4.6 * B      # 家計の切り抜きが出る所（約9.1秒）
+def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
+    """上にコメントの切り抜き、下に答え。同じ画面で見せる（17秒に収めるため）"""
+    stack_at(cv, [clip] + ans, u, [t_clip] + t_ans, 'bon', gap=GAP * 3)
+    if flash_at is not None: m.flash_red(cv, u - flash_at)
+    return (u - shake_at) if shake_at is not None and u >= shake_at else None
 
 def frame_core(t):
     cv = m.BG.copy(); shk = None
-    u = t - LEAD
-    if u < T2:                         # コメントは同じ大きさ・同じ場所のまま。上の文字だけ切り替える
+    u = t
+    if u < BT[7]:                      # コメント（赤線が順番に出る）。上の文字だけ切り替える
         top_h = max(s0.height, s1.height)
-        if t < LEAD: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, t, 0, 'none')
-        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, 0, 'flip')   # 歌詞「嘘くせぇんだよ」は出さない（社長）
+        if u < BT[3]: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, u, 0, 'none')
+        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, BT[3], 'flip')
         y = TOP + top_h + GAP * 2
-        cb = comment_marked(t); place(cv, cb, W / 2, y + (BOTTOM - y - cb.height) / 2, t, 0, 'none')
-    elif u < T3:                       # コメントの切り抜き：お金がないのにスクール通えたのかな？
-        stack_at(cv, [CLIP_SCHOOL], u, [T2], 'bon')
-    elif u < T4:                       # 嘘くせぇんだよ② → 人生変えたかったから払った
-        stack_at(cv, a1, u, [T3, T3 + B], 'bon')
-        if u >= T3 + B: shk = u - T3 - B
-        m.flash_red(cv, u - T3)
-    elif u < C1:                       # コメントの切り抜き：カードで使えるお金もほとんどないらしいので
-        stack_at(cv, [CLIP_CARD], u, [T4], 'bon')
-    elif u < C2:                       # すぐ答える：カード？持ってるに決まってんじゃん 仕入れに使ってないだけ
-        stack_at(cv, a2, u, [C1, C1 + B, C1 + B + 0.15, C1 + 3 * B], 'bon')
-        if u >= C1 + B: shk = u - C1 - B
-    elif u < T5:                       # コメントの切り抜き：この方の家計はどうなってるんだろうか
-        stack_at(cv, [CLIP_KAKEI], u, [C2], 'bon')
-    elif u < T6:                       # 嘘くせぇんだよ③ → 家計の答え
-        stack_at(cv, a3, u, [T5, T5 + B, T5 + 2 * B], 'bon')
-        if u >= T5 + 2 * B: shk = u - T5 - 2 * B
-        m.flash_red(cv, u - T5)
-    elif u < T7:                       # コメント「ガッツがあるとかそういう次元ではない気がする」→ そう。覚悟の次元
-        if u < T6 + 2 * B: stack_at(cv, [CLIP_GUTS], u, [T6], 'bon')
-        else: stack_at(cv, e1, u, [T6 + 2 * B, T6 + 3 * B], 'bon'); shk = u - T6 - 3 * B
-    elif u < END:                      # 嘘みたいでしょ？ 人生、変えたかったの
-        stack_at(cv, e2, u, [T7, T7 + 2 * B], 'bon')
-    else:                              # フォロー（C案）
-        p = u - END; y = 650
-        place(cv, RIB2, W / 2, y, u, END, 'drop')
-        sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B))) if p > 0.4 else 1
-        place(cv, m.BTN, W / 2, y + RIB2.height + 60, u, END + 0.25, 'bon', zoom=sc)
+        cb = comment_marked(u); place(cv, cb, W / 2, y + (BOTTOM - y - cb.height) / 2, u, 0, 'none')
+    elif u < BT[14]:                   # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
+        shk = qa(cv, u, CLIP_SCHOOL, BT[7], a1, [BT[9], BT[10]], flash_at=BT[10], shake_at=BT[10])
+    elif u < BT[20]:                   # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん
+        shk = qa(cv, u, CLIP_CARD, BT[14], a2, [BT[16], BT[17], BT[17] + 0.15, BT[18]], shake_at=BT[17])
+    elif u < BT[25]:                   # この方の家計はどうなってるんだろうか → 家計？せどりで稼いでます
+        shk = qa(cv, u, CLIP_KAKEI, BT[20], a3, [BT[21], BT[22], BT[23]], flash_at=BT[22], shake_at=BT[22])
+    elif u < BT[31]:                   # ガッツがあるとか…次元ではない → そう。覚悟の次元
+        shk = qa(cv, u, CLIP_GUTS, BT[25], e1, [BT[27], BT[28]], flash_at=BT[28], shake_at=BT[28])
+    elif u < BT[34]:                   # 3児ママでも やる人はやる
+        stack_at(cv, e2, u, [BT[31], BT[32]], 'bon')
+    else:                              # 本気で人生変えたい人はフォローしてね
+        p = u - BT[34]; y = 650
+        place(cv, RIB2, W / 2, y, u, BT[34], 'drop')
+        sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B2))) if p > 0.4 else 1
+        place(cv, m.BTN, W / 2, y + RIB2.height + 60, u, BT[34] + 0.25, 'bon', zoom=sc)
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
@@ -131,9 +138,9 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(0.7, 'コメント 0秒〜'), (O + 1.7, 'わかる（線が全部出た所）'), (O + 3.2, 'スクール代は？'), (O + 5.3, '払った'),
-               (O + 6.5, 'カードのお金も'), (O + 8.6, 'カード？ すぐ答える'), (O + 9.9, '家計は？'), (O + 12.8, '家計の答え 10.4秒〜'),
-               (O + 15.0, 'ガッツの次元'), (O + 16.3, '覚悟の次元'), (O + 18.9, 'やる人はやる'), (O + 21.5, 'フォロー')]
+        pts = [(1.0, 'コメント 0秒〜'), (3.0, 'わかる 1.5秒〜'), (4.4, 'スクール代は？ 3.3秒〜'), (6.0, '払った 4.7秒〜'),
+               (7.0, 'カードのお金も 6.5秒〜'), (8.9, 'カード？ 7.4秒〜'), (9.5, '家計は？ 9.2秒〜'), (11.2, '家計の答え 9.6秒〜'),
+               (12.0, 'ガッツの次元 11.4秒〜'), (13.9, '覚悟の次元 12.3秒〜'), (15.2, 'やる人はやる 14.1秒〜'), (16.8, 'フォロー 15.5秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
@@ -143,8 +150,8 @@ if __name__ == '__main__':
     else:
         pr = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(m.FPS), '-i', '-',
                                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
-        for i in range(int(m.TOTAL * m.FPS)): pr.stdin.write(frame(i / m.FPS).tobytes())
+        for i in range(int(TOTAL * m.FPS)): pr.stdin.write(frame(i / m.FPS).tobytes())
         pr.stdin.close(); pr.wait()
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', '12.565', '-i', m.PIP_SRC, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-                        '-af', 'afade=t=out:st=23.6:d=0.75', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(SONG_START), '-t', str(SONG_END), '-i', SONG_SRC, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                        '-af', 'afade=t=out:st=16.1:d=0.5,apad', '-c:a', 'aac', '-b:a', '192k', '-t', str(TOTAL), OUT_M], check=True)
         print(OUT_M)
