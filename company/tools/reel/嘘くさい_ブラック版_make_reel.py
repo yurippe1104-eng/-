@@ -207,9 +207,9 @@ def flash_red(cv, p, dur=0.14):
         cv.alpha_composite(Image.new('RGBA', (W, H), (255, 240, 240, int(170 * (1 - p / dur)))))
 
 B = 0.4645
-T1, T2, T3, T4, T5, T6, T7, END = 0.0, 1.89, 3.60, 5.51, 10.40, 14.57, 16.43, 19.21
+T1, T2, T3, T4, T5, T6, T7, END = 0.0, 1.89, 3.60, 5.51, 10.40, 13.65, 15.50, 99
 L4b, L4c = 6.64, 8.44          # 「包んだところで」「中身がねぇなら」
-TOTAL = END + 8 * B + 1.45
+TOTAL = 19.2   # 手元の曲（0:59.0〜1:18）に収める
 
 USO_BIG = [brush([('嘘くせぇ', 250, WH)], sh=10), brush([('んだよ', 250, WH)], sh=10)]
 USO_MID = [brush([('嘘くせぇんだよ', 150, WH)], sh=8)]
@@ -308,7 +308,7 @@ def frame_main(t):
         y1 = BOTTOM - t5.height - GAP * 2
         img = sold_full_img(pika_full, pika_pb, 940, y1 - y0, t, T5 + 1 * B, T5 + 2 * B, 1005, 720)
         place(cv, img, W / 2, y0 + (y1 - y0 - img.height) / 2, t, T5 + 0.05, 'bon')
-        place(cv, t5, W / 2, BOTTOM - t5.height, t, T5 + 5 * B, 'flip')
+        place(cv, t5, W / 2, BOTTOM - t5.height, t, T5 + 4 * B, 'flip')
         flash_red(cv, p); shk = p
     elif t < T7:    # でも、全部 本当に売れたのよ
         y = TOP; place(cv, s6a, W / 2, y, t, T6, 'drop'); y += s6a.height + GAP
@@ -317,16 +317,15 @@ def frame_main(t):
         place(cv, a, W / 2 - 235, y + (hh - a.height) / 2, t, T6, 'bon')
         place(cv, b, W / 2 + 235, y + (hh - b.height) / 2, t, T6 + 0.12, 'bon')
         if t >= T6 + 2 * B: shk = t - T6 - 2 * B
-    elif t < END:   # 嘘みたいでしょ？ わたしも最初はそう思ってた
-        hs = stack_heights([s7a, s7b, s7c]) + GAP * 2; y = (TOP + BOTTOM) / 2 - hs / 2
-        place(cv, s7a, W / 2, y, t, T7, 'drop'); y += s7a.height + GAP * 3
-        place(cv, s7b, W / 2, y, t, T7 + 2 * B, 'flip'); y += s7b.height + GAP
-        place(cv, s7c, W / 2, y, t, T7 + 2 * B + 0.15, 'flip')
-    else:           # フォロー
-        p = t - END; y = 650
-        place(cv, RIB, W / 2, y, t, END, 'drop')
-        sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B))) if p > 0.4 else 1
-        place(cv, BTN, W / 2, y + RIB.height + 60, t, END + 0.25, 'bon', zoom=sc)
+    else:           # 嘘みたいでしょ？ わたしも最初はそう思ってた ＋ フォロー（1画面にまとめる）
+        p = t - T7; items = [s7a, s7b, s7c, RIB, BTN]
+        y = (TOP + BOTTOM) / 2 - (stack_heights(items) + GAP * 3) / 2
+        place(cv, s7a, W / 2, y, t, T7, 'drop'); y += s7a.height + GAP
+        place(cv, s7b, W / 2, y, t, T7 + B, 'flip'); y += s7b.height + GAP
+        place(cv, s7c, W / 2, y, t, T7 + B + 0.1, 'flip'); y += s7c.height + GAP * 3
+        place(cv, RIB, W / 2, y, t, T7 + 2 * B, 'drop'); y += RIB.height + GAP
+        sc = 1 + 0.07 * max(0, math.sin((p - 1.2) * 2 * math.pi / (2 * B))) if p > 1.2 else 1
+        place(cv, BTN, W / 2, y, t, T7 + 2 * B + 0.2, 'bon', zoom=sc)
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
@@ -337,8 +336,8 @@ if __name__ == '__main__':
     if mode == 'board':
         O = LEAD
         pts = [(0.7, '腹くくってんだよ 0秒〜'), (O + 1.6, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.3, 'その夢も 3.3秒〜'), (O + 4.2, '嘘くせぇんだよ2 5.1秒〜'),
-               (O + 5.4, '金額に寄る'), (O + 9.5, '中身がねぇなら 9.9秒〜'), (O + 10.9, '嘘くせぇんだよ3 11.9秒〜'), (O + 14.2, '一番信じてない'),
-               (O + 16.2, '本当に売れたのよ 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
+               (O + 5.4, '金額に寄る'), (O + 9.5, '中身がねぇなら 9.9秒〜'), (O + 10.9, '嘘くせぇんだよ3 11.9秒〜'), (O + 12.0, '金額に寄る'),
+               (O + 13.2, '一番信じてない'), (O + 15.0, '本当に売れたのよ 15.1秒〜'), (O + 17.6, '最後＋フォロー 17.0秒〜')]
         tw, th = 360, 640; cols = 5
         rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
