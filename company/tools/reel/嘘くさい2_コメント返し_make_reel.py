@@ -10,8 +10,9 @@ T2, T3, T4, T5, T6, T7, END, L4c, LEAD = m.T2, m.T3, m.T4, m.T5, m.T6, m.T7, m.E
 # ---- 曲：「お前嘘臭ぇんだよスギ」（17秒のショート）をそのまま使う（社長 2026-12-16）----
 SONG_SRC = m.ROOT + '/company/data/嘘くさいリール2/曲_お前嘘臭ぇんだよスギ_画面録画.mp4'
 SONG_START = 6.30          # 録画の中で曲が始まる所
-SONG_END = 16.6            # 曲の長さ（約16.6秒）
-TOTAL = 17.4
+SONG_END = 16.5            # 曲の長さ（約16.5秒）
+LOOP = 16.5                # 曲と右上の動画を2回くり返して約33秒にする（社長 2026-12-16）
+TOTAL = LOOP * 2
 m.PIP_DIR = '/tmp/claude-0/s/060083454882/scratchpad/sugi/pip'
 def _ensure_pip():
     if not os.path.isdir(m.PIP_DIR) or len(os.listdir(m.PIP_DIR)) < 480:
@@ -139,6 +140,8 @@ def stack_at(cv, items, t, starts, style='drop', top=TOP, bottom=BOTTOM, gap=GAP
     for it, st in zip(items, starts):
         place(cv, it, W / 2, y, t, st, style); y += it.height + gap
 
+G = BT + [15.95] + [LOOP + b for b in BT] + [LOOP + 15.95]   # 2回分の拍（0〜71）
+
 def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
     """上にコメントの切り抜き、下に答え。同じ画面で見せる（17秒に収めるため）"""
     stack_at(cv, [clip] + ans, u, [t_clip] + t_ans, 'bon', gap=GAP * 3)
@@ -148,43 +151,43 @@ def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
 def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t
-    if u < BT[6]:                      # コメント（赤線が順番に出る）。上の文字だけ切り替える。文字とコメントをまとめて真ん中に
-        top_h = max(s0.height, s1.height); cb = comment_marked(u)
+    if u < G[5]:                       # コメント（短め）。赤線が順番に出る。上の文字だけ切り替える
+        top_h = max(s0.height, s1.height); cb = comment_marked(u * 1.25)
         y0 = (TOP + BOTTOM) / 2 - (top_h + GAP * 3 + cb.height) / 2
-        if u < BT[3]: place(cv, s0, W / 2, y0 + (top_h - s0.height) / 2, u, 0, 'none')
-        else: place(cv, s1, W / 2, y0 + (top_h - s1.height) / 2, u, BT[3], 'flip')
+        if u < G[2]: place(cv, s0, W / 2, y0 + (top_h - s0.height) / 2, u, 0, 'none')
+        else: place(cv, s1, W / 2, y0 + (top_h - s1.height) / 2, u, G[2], 'flip')
         place(cv, cb, W / 2, y0 + top_h + GAP * 3, u, 0, 'none')
-    elif u < BT[11]:                   # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
-        shk = qa(cv, u, CLIP_SCHOOL, BT[6], a1, [BT[8], BT[9]], flash_at=BT[9], shake_at=BT[9])
-    elif u < BT[16]:                   # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの
-        shk = qa(cv, u, CLIP_NINSHIN, BT[11], a4, [BT[12] + 0.2, BT[13], BT[14], BT[14] + B2 * 0.8], flash_at=BT[14] + B2 * 0.8, shake_at=BT[14] + B2 * 0.8)
-    elif u < BT[21]:                   # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん
-        shk = qa(cv, u, CLIP_CARD, BT[16], a2, [BT[17] + 0.2, BT[18], BT[18] + 0.15, BT[19]], shake_at=BT[18])
-    elif u < BT[26]:                   # この方の家計はどうなってるんだろうか → 家計？せどりで稼いでます
-        shk = qa(cv, u, CLIP_KAKEI, BT[21], a3, [BT[22] + 0.2, BT[23], BT[24]], flash_at=BT[23], shake_at=BT[23])
-    elif u < BT[31]:                   # ガッツがあるとか…次元ではない → そう。覚悟の次元
-        shk = qa(cv, u, CLIP_GUTS, BT[26], e1, [BT[27] + 0.2, BT[28]], flash_at=BT[28], shake_at=BT[28])
-    elif u < BT[34]:                   # 3児ママでも やる人はやる
-        stack_at(cv, e2, u, [BT[31], BT[32]], 'bon')
+    elif u < G[15]:                    # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
+        shk = qa(cv, u, CLIP_SCHOOL, G[5], a1, [G[8], G[9]], flash_at=G[9], shake_at=G[9])
+    elif u < G[25]:                    # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの
+        shk = qa(cv, u, CLIP_NINSHIN, G[15], a4, [G[18], G[19], G[20], G[21]], flash_at=G[21], shake_at=G[21])
+    elif u < G[35]:                    # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん
+        shk = qa(cv, u, CLIP_CARD, G[25], a2, [G[28], G[29], G[29] + 0.15, G[30]], shake_at=G[29])
+    elif u < G[46]:                    # この方の家計はどうなってるんだろうか → 家計？せどりで稼いでます
+        shk = qa(cv, u, CLIP_KAKEI, G[35], a3, [G[38], G[39], G[40]], flash_at=G[39], shake_at=G[39])
+    elif u < G[56]:                    # ガッツがあるとか…次元ではない → そう。覚悟の次元
+        shk = qa(cv, u, CLIP_GUTS, G[46], e1, [G[49], G[50]], flash_at=G[50], shake_at=G[50])
+    elif u < G[63]:                    # 3児ママでも やる人はやる
+        stack_at(cv, e2, u, [G[56], G[57]], 'bon')
     else:                              # 本気で人生変えたい人はフォローしてね
         items = END_ITEMS[ENDV]
-        stack_at(cv, items, u, [BT[34] + k * 0.15 for k in range(len(items))], 'bon', gap=GAP * 3)   # 「今すぐフォロー！」は出さない
+        stack_at(cv, items, u, [G[63] + k * 0.15 for k in range(len(items))], 'bon', gap=GAP * 3)   # 「今すぐフォロー！」は出さない
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
     return cv
 
 def frame(t):
-    cv = frame_core(t).convert('RGBA'); m.draw_pip(cv, t); return cv.convert('RGB')
+    cv = frame_core(t).convert('RGBA'); m.draw_pip(cv, t % LOOP); return cv.convert('RGB')
 
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(1.0, 'コメント 0秒〜'), (2.6, '図星 1.5秒〜'), (3.4, 'スクール代は？ 2.9秒〜'), (4.9, '払った 4.2秒〜'),
-               (5.4, '妊娠中の時間は？ 5.1秒〜'), (7.2, '時間は作るもの'), (8.0, 'カードのお金も 7.4秒〜'), (9.5, 'カード？'),
-               (10.2, '家計は？ 9.6秒〜'), (11.8, '家計の答え'), (12.3, 'ガッツの次元 11.9秒〜'), (13.9, '覚悟の次元'),
-               (15.2, 'やる人はやる 14.1秒〜'), (16.9, '最後 15.5秒〜')]
+        pts = [(0.8, 'コメント 0秒〜'), (2.2, '図星 0.9秒〜'), (3.4, 'スクール代は？ 2.4秒〜'), (6.0, '払った'),
+               (7.6, '妊娠中の時間は？ 6.9秒〜'), (10.8, '時間は作るもの'), (12.3, 'カードのお金も 11.4秒〜'), (15.4, 'カード？'),
+               (16.8, '家計は？ 16.0秒〜'), (20.6, '家計の答え'), (21.9, 'ガッツの次元 21.2秒〜'), (24.9, '覚悟の次元'),
+               (27.3, 'やる人はやる 25.7秒〜'), (31.0, '最後 28.8秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
@@ -196,6 +199,7 @@ if __name__ == '__main__':
                                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
         for i in range(int(TOTAL * m.FPS)): pr.stdin.write(frame(i / m.FPS).tobytes())
         pr.stdin.close(); pr.wait()
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(SONG_START), '-t', str(SONG_END), '-i', SONG_SRC, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-                        '-af', 'afade=t=out:st=16.1:d=0.5,apad', '-c:a', 'aac', '-b:a', '192k', '-t', str(TOTAL), OUT_M], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(SONG_START), '-t', str(SONG_END), '-i', SONG_SRC, '-ss', str(SONG_START), '-t', str(SONG_END), '-i', SONG_SRC,
+                        '-filter_complex', f'[1:a][2:a]concat=n=2:v=0:a=1,afade=t=out:st={TOTAL - 0.6}:d=0.6[a]', '-map', '0:v', '-map', '[a]', '-c:v', 'copy',
+                        '-c:a', 'aac', '-b:a', '192k', '-t', str(TOTAL), OUT_M], check=True)
         print(OUT_M)
