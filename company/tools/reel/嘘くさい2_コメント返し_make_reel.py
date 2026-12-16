@@ -16,6 +16,29 @@ cm = m.blur_box(cm, (15, 15, 130, 120), 22); cm = m.blur_box(cm, (130, 20, 600, 
 cm = cm.crop((0, 0, cm.width, 720))   # 下のボタンは入れない
 COMMENT = m.bframe(cm, 940, 700, border=6)
 
+
+# ---- コメントの文を切り抜いて大きく見せる（社長の希望）----
+cm_raw = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg').convert('RGB')
+def piece(*boxes):
+    """切り抜いた部分を横につなげて1行にする"""
+    ims = [cm_raw.crop(b) for b in boxes]; h = max(i.height for i in ims)
+    out = Image.new('RGB', (sum(i.width for i in ims), h), (255, 255, 255)); x = 0
+    for i in ims: out.paste(i, (x, 0)); x += i.width
+    return out
+def clip_card(rows, maxw=900):
+    """切り抜いた行を白いカードに積む（幅いっぱいまで拡大）"""
+    sc = min(2.3, min(maxw / r.width for r in rows))
+    rs = [r.resize((int(r.width * sc), int(r.height * sc)), Image.LANCZOS) for r in rows]
+    pad = 40; w = max(r.width for r in rs) + pad * 2; h = sum(r.height for r in rs) + pad * 2 + 10 * (len(rs) - 1)
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(out)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 28, fill=(255, 255, 255, 255))
+    y = pad
+    for r in rs: out.paste(r, ((w - r.width) // 2, y)); y += r.height + 10
+    return out
+CLIP_SCHOOL = clip_card([piece((140, 280, 380, 324)), piece((380, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])
+CLIP_CARD = clip_card([piece((140, 512, 422, 562)), piece((422, 512, 694, 562)), piece((694, 512, 966, 562))])
+CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 340, 622)), piece((340, 570, 576, 622)), piece((576, 570, 790, 622))])
+
 def L(t, s=110, c=WH, sh=7): return brush([(t, s, c)], sh=sh)
 def G(t, s=80): return brush([(t, s, GR)], shadow=None)
 s0 = G('こんなコメント来た…', 86)
@@ -24,7 +47,7 @@ q1 = [L('お金ないのに', 120), L('スクール代は？', 130)]
 a1 = [L('人生 変えたかったから', 110), brush([('払った', 230, RD)], sh=10)]
 q2 = [L('カードで使えるお金も', 100), L('ほとんどないらしい…？', 100)]
 q3 = [L('家計どうなってんの？', 110)]
-a2 = [L('カード？', 120), L('持ってるに', 130), brush([('決まってんじゃん', 150, RD)], sh=8), L('普段は 使ってないだけ', 100)]
+a2 = [L('カード？', 120), L('持ってるに', 130), brush([('決まってんじゃん', 150, RD)], sh=8), L('仕入れに 使ってないだけ', 100)]
 e1 = [L('でも、全部', 110), brush([('ほんとの話', 170, RD)], sh=9)]
 e2 = [L('嘘みたいでしょ？', 130), G('人生、変えたかったの', 96)]
 
@@ -46,20 +69,20 @@ def frame_core(t):
         y += GAP; place(cv, s1, W / 2, y, u, 2 * B, 'flip'); y += s1.height + GAP * 2
         c = m.bframe(cm, 800, BOTTOM - y, border=6); place(cv, c, W / 2, y + (BOTTOM - y - c.height) / 2, u, 0, 'none')
         shk = u
-    elif u < T3:                       # お金ないのに スクール代は？
-        stack_at(cv, q1, u, [T2, T2 + 0.15])
+    elif u < T3:                       # コメントの切り抜き：お金がないのにスクール通えたのかな？
+        stack_at(cv, [CLIP_SCHOOL], u, [T2], 'bon')
     elif u < T4:                       # 嘘くせぇんだよ② → 人生変えたかったから払った
         y = TOP; daan(cv, m.USO_MID[0], W / 2, y, u, T3)
-        stack_at(cv, a1, u, [T3 + B, T3 + 2 * B], top=TOP + m.USO_MID[0].height + GAP * 2)
+        stack_at(cv, a1, u, [T3 + B, T3 + 2 * B], 'bon', top=TOP + m.USO_MID[0].height + GAP * 2)
         if u >= T3 + 2 * B: shk = u - T3 - 2 * B
         m.flash_red(cv, u - T3)
-    elif u < L4c:                      # カードで使えるお金も ほとんどないらしい…？
-        stack_at(cv, q2, u, [T4, T4 + 0.15])
-    elif u < T5:                       # 家計どうなってんの？
-        stack_at(cv, q3, u, [L4c])
+    elif u < L4c:                      # コメントの切り抜き：カードで使えるお金もほとんどないらしいので
+        stack_at(cv, [CLIP_CARD], u, [T4], 'bon')
+    elif u < T5:                       # コメントの切り抜き：この方の家計はどうなってるんだろうか
+        stack_at(cv, [CLIP_KAKEI], u, [L4c], 'bon')
     elif u < T6:                       # 嘘くせぇんだよ③ → カード？持ってるに決まってんじゃん
         y = TOP; daan(cv, m.USO_MID[0], W / 2, y, u, T5)
-        stack_at(cv, a2, u, [T5 + B, T5 + 2 * B, T5 + 2 * B + 0.15, T5 + 5 * B], top=TOP + m.USO_MID[0].height + GAP * 2)
+        stack_at(cv, a2, u, [T5 + B, T5 + 2 * B, T5 + 2 * B + 0.15, T5 + 5 * B], 'bon', top=TOP + m.USO_MID[0].height + GAP * 2)
         if u >= T5 + 2 * B: shk = u - T5 - 2 * B
         m.flash_red(cv, u - T5)
     elif u < T7:                       # でも、全部 ほんとの話
@@ -85,7 +108,7 @@ if __name__ == '__main__':
     O = LEAD
     if mode == 'board':
         pts = [(0.7, 'コメント 0秒〜'), (O + 1.5, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '嘘くせぇんだよ2 5.1秒〜'),
-               (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, '嘘くせぇんだよ3 11.9秒〜'), (O + 13.9, '普段は使ってないだけ'),
+               (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, '嘘くせぇんだよ3 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
                (O + 16.2, 'ほんとの話 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
