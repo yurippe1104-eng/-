@@ -243,6 +243,7 @@ def stack(cv, items, t, starts, style='bon', top=TOP + 170, bottom=BOTTOM, gap=G
 
 def frame(t):
     if t < L1: cv = tank_far(t)
+    elif t < L2: cv = black_sketch(t)
     elif t < F1: cv = white_sketch(t)
     elif t < L3: cv = black_sketch(t)
     elif t < L4: cv = white_sketch(t)
