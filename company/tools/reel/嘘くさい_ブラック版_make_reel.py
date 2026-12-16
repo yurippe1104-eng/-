@@ -294,9 +294,9 @@ def frame_core(t):
     hl = l0[0].height + GAP + l0[1].height; yy = y + (hb - hl) / 2
     for q in l0: place(cv, q, W / 2, yy, t, 0.0, 'none'); yy += q.height + GAP
     y += hb + GAP
-    hh = min(BOTTOM - y, 520); a = bframe(kitty_sold, 430, hh); b = bframe(pika_sold, 430, hh)
-    place(cv, a, W / 2 - 225, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
-    place(cv, b, W / 2 + 225, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
+    hh = BOTTOM - y; a = sold_full_img(kitty_full, kitty_pb, 450, hh, 0, 0, 999, 0, 0); b = sold_full_img(pika_full, pika_pb, 450, hh, 0, 0, 999, 0, 0)  # 実売画面は金額まで
+    place(cv, a, W / 2 - 240, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
+    place(cv, b, W / 2 + 240, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
     return cv.convert('RGB')
 
 def frame_main(t):
@@ -305,9 +305,9 @@ def frame_main(t):
         y = TOP; place(cv, h1, W / 2, y, t, 0.0, 'none'); y += h1.height + GAP * 2
         for i, u in enumerate(USO_BIG):
             daan(cv, u, W / 2, y, t, 0.0 + i * 0.12); y += u.height + GAP
-        y += GAP; hh = min(BOTTOM - y, 520); a = bframe(kitty_sold, 430, hh); b = bframe(pika_sold, 430, hh)
-        place(cv, a, W / 2 - 225, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
-        place(cv, b, W / 2 + 225, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
+        hh = BOTTOM - y; a = sold_full_img(kitty_full, kitty_pb, 450, hh, 0, 0, 999, 0, 0); b = sold_full_img(pika_full, pika_pb, 450, hh, 0, 0, 999, 0, 0)  # 実売画面は金額まで
+        place(cv, a, W / 2 - 240, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
+        place(cv, b, W / 2 + 240, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
         shk = t
     elif t < T3:    # その夢も その涙も ＋ キティ仕入れ
         p = t - T2; y = TOP
