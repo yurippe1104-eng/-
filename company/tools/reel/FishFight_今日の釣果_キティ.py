@@ -35,13 +35,25 @@ def bg(t):
         d.ellipse((xx - r, yy - r, xx + r, yy + r), outline=(255, 255, 255, 110), width=3)
     return cv
 
-def T(parts, sh=8): return m.brush(parts, shadow=NAVY, sh=sh)
+def T(parts, sh=8):
+    """ゴシック体（太い）で大きく。紺のふち＋影（社長 2026-12-16）"""
+    from PIL import ImageFont
+    fonts = [ImageFont.truetype(m.FONT, int(sz * 1.15)) for _, sz, _ in parts]
+    asc = max(f.getmetrics()[0] for f in fonts); wid = sum(f.getlength(t) for (t, _, _), f in zip(parts, fonts))
+    im = Image.new('RGBA', (int(wid) + 120, asc + 240), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for off, sw, col in ((sh + 4, 14, NAVY), (0, 14, NAVY), (0, 0, None)):
+        x = 50
+        for (t, sz, c), f in zip(parts, fonts):
+            d.text((x + off, asc + 40 + off), t, font=f, fill=col or c, anchor='ls', stroke_width=sw, stroke_fill=NAVY); x += f.getlength(t)
+    im = im.crop(im.getbbox())
+    if im.width > 980: im = im.resize((980, int(im.height * 980 / im.width)), Image.LANCZOS)
+    return im
 HEAD = T([('今日の釣果', 120, YE)], sh=7)
-s_l1 = [T([('今日も', 120, WH)]), T([('棚の海へ', 140, WH)]), T([('出航だ！', 160, YE)])]
-s_l2 = T([('ワゴンの底！', 150, WH)])
-HIT = T([('ヒット！', 170, YE)], sh=9)
-s_l3a = T([('330円', 230, RD)], sh=10); s_l3b = T([('の 小さな魚', 120, WH)])
-s_l4a = T([('売れたら', 130, WH)]); s_l4b = T([('5,980円！', 220, RD)], sh=10)
+s_l1 = [T([('今日も', 150, WH)]), T([('棚の海へ', 170, WH)]), T([('出航だ！', 200, YE)])]
+s_l2 = T([('ワゴンの底！', 160, WH)])
+HIT = T([('ヒット！', 200, YE)], sh=9)
+s_l3a = T([('330円', 260, RD)], sh=10); s_l3b = T([('の 小さな魚', 140, WH)])
+s_l4a = T([('売れたら', 150, WH)]); s_l4b = T([('5,980円！', 230, RD)], sh=10)
 
 # ---- 素材 ----
 def framed(img, maxw, maxh, border=10): return m.bframe(img, maxw, maxh, border)
@@ -55,7 +67,8 @@ def gyotaku():
     rng2 = np.random.default_rng(1)
     paper = np.clip(np.array([246, 238, 220]) + rng2.normal(0, 5, (ph, pw, 1)), 0, 255).astype(np.uint8)
     p = Image.fromarray(paper).convert('RGBA'); d = ImageDraw.Draw(p)
-    t = m.brush([('本日の魚拓', 96, (25, 20, 20))], shadow=None)
+    from PIL import ImageFont
+    t = Image.new('RGBA', (700, 150), (0, 0, 0, 0)); ImageDraw.Draw(t).text((350, 75), '本日の魚拓', font=ImageFont.truetype(m.FONT, 100), fill=(25, 20, 20), anchor='mm'); t = t.crop(t.getbbox())
     p.alpha_composite(t, ((pw - t.width) // 2, 40))
     p.alpha_composite(sold, (60, 190))
     # 大漁のはんこ
@@ -66,7 +79,7 @@ def gyotaku():
     p.alpha_composite(hk, (pw - hk.width + 10, ph - hk.height - 10))
     return p.rotate(2, expand=True, resample=Image.BICUBIC)
 GYO = gyotaku()
-FOLLOW = T([('次の釣果も', 110, WH)]); FOLLOW2 = T([('フォローして見てね', 100, YE)])
+FOLLOW = T([('次の釣果も', 120, WH)]); FOLLOW2 = T([('フォローして見てね', 110, YE)])
 
 def stack(cv, items, t, starts, style='bon', top=TOP + 170, bottom=BOTTOM, gap=GAP * 2):
     hs = sum(i.height for i in items) + gap * (len(items) - 1); y = top + (bottom - top - hs) / 2
@@ -75,7 +88,7 @@ def stack(cv, items, t, starts, style='bon', top=TOP + 170, bottom=BOTTOM, gap=G
 
 def frame(t):
     cv = bg(t)
-    if t < INST:
+    if t < L4:
         place(cv, HEAD, W / 2, TOP - 40, t, 0, 'none')
     if t < L2:                                   # 今日も 棚の海へ 出航だ！
         stack(cv, s_l1, t, [0.0, L1, L1 + 1.3])
@@ -90,8 +103,8 @@ def frame(t):
     elif t < L4:                                 # 330円の 小さな魚
         stack(cv, [s_l3a, s_l3b, framed(KITTY, 560, 560)], t, [L3, L3 + 0.84, L3])
     elif t < INST:                               # 売れたら 5,980円！ → 売れた画面
-        sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 520, 640, t, L4 + 1.26, 999, 0, 0)
-        stack(cv, [s_l4a, s_l4b, sold], t, [L4, L4 + 0.84, L4 + 0.42])
+        sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 560, 700, t, L4 + 1.26, 999, 0, 0)
+        stack(cv, [s_l4a, s_l4b, sold], t, [L4, L4 + 0.84, L4 + 0.42], top=TOP - 40)
     else:                                        # 本日の魚拓 ＋ フォロー
         g = GYO if t < INST + 3.2 else GYO.resize((int(GYO.width * 0.78), int(GYO.height * 0.78)), Image.LANCZOS)
         if t < INST + 3.2: stack(cv, [g], t, [INST], 'drop', top=TOP - 60)
