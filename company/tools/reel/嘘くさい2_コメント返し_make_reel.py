@@ -64,28 +64,24 @@ def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t - LEAD
     if u < T2:                         # コメントは同じ大きさ・同じ場所のまま。上の文字だけ切り替える
-        top_h = max(s0.height, m.USO_MID[0].height, s1.height)
+        top_h = max(s0.height, s1.height)
         if t < LEAD: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, t, 0, 'none')
-        elif u < 2 * B:
-            daan(cv, m.USO_MID[0], W / 2, TOP + (top_h - m.USO_MID[0].height) / 2, u, 0); shk = u
-        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, 2 * B, 'flip')
+        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, 0, 'flip')   # 歌詞「嘘くせぇんだよ」は出さない（社長）
         y = TOP + top_h + GAP * 2
         place(cv, COMMENT_BIG, W / 2, y + (BOTTOM - y - COMMENT_BIG.height) / 2, t, 0, 'none')
     elif u < T3:                       # コメントの切り抜き：お金がないのにスクール通えたのかな？
         stack_at(cv, [CLIP_SCHOOL], u, [T2], 'bon')
     elif u < T4:                       # 嘘くせぇんだよ② → 人生変えたかったから払った
-        y = TOP; daan(cv, m.USO_MID[0], W / 2, y, u, T3)
-        stack_at(cv, a1, u, [T3 + B, T3 + 2 * B], 'bon', top=TOP + m.USO_MID[0].height + GAP * 2)
-        if u >= T3 + 2 * B: shk = u - T3 - 2 * B
+        stack_at(cv, a1, u, [T3, T3 + B], 'bon')
+        if u >= T3 + B: shk = u - T3 - B
         m.flash_red(cv, u - T3)
     elif u < L4c:                      # コメントの切り抜き：カードで使えるお金もほとんどないらしいので
         stack_at(cv, [CLIP_CARD], u, [T4], 'bon')
     elif u < T5:                       # コメントの切り抜き：この方の家計はどうなってるんだろうか
         stack_at(cv, [CLIP_KAKEI], u, [L4c], 'bon')
     elif u < T6:                       # 嘘くせぇんだよ③ → カード？持ってるに決まってんじゃん
-        y = TOP; daan(cv, m.USO_MID[0], W / 2, y, u, T5)
-        stack_at(cv, a2, u, [T5 + B, T5 + 2 * B, T5 + 2 * B + 0.15, T5 + 5 * B], 'bon', top=TOP + m.USO_MID[0].height + GAP * 2)
-        if u >= T5 + 2 * B: shk = u - T5 - 2 * B
+        stack_at(cv, a2, u, [T5, T5 + B, T5 + B + 0.15, T5 + 4 * B], 'bon')
+        if u >= T5 + B: shk = u - T5 - B
         m.flash_red(cv, u - T5)
     elif u < T7:                       # コメント「ガッツがあるとかそういう次元ではない気がする」→ そう。覚悟の次元
         if u < T6 + 2 * B: stack_at(cv, [CLIP_GUTS], u, [T6], 'bon')
@@ -109,8 +105,8 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(0.7, 'コメント 0秒〜'), (O + 0.5, '嘘くせぇんだよ1 1.5秒〜'), (O + 1.5, 'わかる 2.4秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '嘘くせぇんだよ2 5.1秒〜'),
-               (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, '嘘くせぇんだよ3 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
+        pts = [(0.7, 'コメント 0秒〜'), (O + 1.0, 'わかる 1.5秒〜'), (O + 3.2, 'スクール代は？ 3.3秒〜'), (O + 5.3, '払った 5.1秒〜'),
+               (O + 7.5, 'カードのお金も 7.0秒〜'), (O + 9.6, '家計は？ 9.9秒〜'), (O + 11.5, 'カード？ 11.9秒〜'), (O + 13.9, '仕入れに使ってないだけ'),
                (O + 15.0, 'ガッツの次元 16.0秒〜'), (O + 16.3, '覚悟の次元'), (O + 18.9, 'やる人はやる 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
