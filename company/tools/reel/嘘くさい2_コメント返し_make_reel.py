@@ -27,7 +27,7 @@ B2 = 0.453
 S1V = os.environ.get('S1', '図星')   # 2つ目の文：言い返せない / 図星（社長 2026-12-16 2パターン作る）
 ENDV = os.environ.get('END2', 'E')   # 最後の画面：C＝ママでもできるか確かめたい人は / E＝私にできたならあなたにもできる（社長 2026-12-16 両方作る）
 OUT = m.ROOT + f'/company/videos/嘘くさい2_コメント返し_{ENDV}.mp4'
-OUT_M = m.ROOT + f'/company/videos/嘘くさい2_コメント返し_曲入り_最後{ENDV}_{S1V}.mp4'
+OUT_M = m.ROOT + '/company/videos/嘘くさい2_コメント返し_曲入り_完成.mp4'
 
 # コメント画像：名前とアイコンはぼかす
 cm = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg').convert('RGB')
@@ -151,12 +151,9 @@ def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
 def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t
-    if u < G[5]:                       # コメント（短め）。赤線が順番に出る。上の文字だけ切り替える
-        top_h = max(s0.height, s1.height); cb = comment_marked(u * 1.25)
-        y0 = (TOP + BOTTOM) / 2 - (top_h + GAP * 3 + cb.height) / 2
-        if u < G[2]: place(cv, s0, W / 2, y0 + (top_h - s0.height) / 2, u, 0, 'none')
-        else: place(cv, s1, W / 2, y0 + (top_h - s1.height) / 2, u, G[2], 'flip')
-        place(cv, cb, W / 2, y0 + top_h + GAP * 3, u, 0, 'none')
+    if u < G[5]:                       # コメントだけ（上の文字は入れない 社長 2026-12-16）。赤線が順番に出る
+        cb = comment_marked(u * 1.25)
+        place(cv, cb, W / 2, (TOP + BOTTOM) / 2 - cb.height / 2, u, 0, 'none')
     elif u < G[15]:                    # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
         shk = qa(cv, u, CLIP_SCHOOL, G[5], a1, [G[8], G[9]], flash_at=G[9], shake_at=G[9])
     elif u < G[25]:                    # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの
@@ -184,7 +181,7 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     O = LEAD
     if mode == 'board':
-        pts = [(0.8, 'コメント 0秒〜'), (2.2, '図星 0.9秒〜'), (3.4, 'スクール代は？ 2.4秒〜'), (6.0, '払った'),
+        pts = [(0.8, 'コメント 0秒〜'), (2.2, 'コメント（線が出た所）'), (3.4, 'スクール代は？ 2.4秒〜'), (6.0, '払った'),
                (7.6, '妊娠中の時間は？ 6.9秒〜'), (10.8, '時間は作るもの'), (12.3, 'カードのお金も 11.4秒〜'), (15.4, 'カード？'),
                (16.8, '家計は？ 16.0秒〜'), (20.6, '家計の答え'), (21.9, 'ガッツの次元 21.2秒〜'), (24.9, '覚悟の次元'),
                (27.3, 'やる人はやる 25.7秒〜'), (31.0, '最後 28.8秒〜')]
