@@ -28,7 +28,7 @@ OUT_M = m.ROOT + '/company/videos/嘘くさい2_コメント返し_曲入り.mp4
 
 # コメント画像：名前とアイコンはぼかす
 cm = Image.open(m.ROOT + '/company/data/嘘くさいリール2/コメント.jpg').convert('RGB')
-cm = m.blur_box(cm, (15, 15, 130, 120), 22); cm = m.blur_box(cm, (130, 20, 600, 95), 22)
+cm = m.blur_box(cm, (15, 15, 130, 120), 22); cm = m.blur_box(cm, (130, 20, 388, 95), 22)   # アイコンと名前だけぼかす（「1時間前」は見せる）
 cm = cm.crop((0, 0, cm.width, 720))   # 下のボタンは入れない
 COMMENT = m.bframe(cm, 940, 700, border=6)
 COMMENT_BIG = m.bframe(cm, 980, 1000, border=6)   # 読めるように大きく
@@ -64,14 +64,24 @@ def text_card(lines, maxw=1000, maxsz=80):
     for k, l in enumerate(lines):
         lw = d.textlength(l, font=f); d.text(((w - lw) / 2, pad + k * lh), l, font=f, fill=(20, 20, 20))
     return out
-CLIP_SCHOOL = text_card(['しかもお金がないと言ってるのに', 'スクール通えたのかな？'])
-CLIP_CARD = text_card(['カードで使えるお金も', 'ほとんどないらしいので'])
-CLIP_KAKEI = text_card(['この方の家計はどうなってるんだろうか。'])
-CLIP_GUTS = text_card(['ガッツがあるとか', 'そういう次元ではない気がする。'])
+def real_card(rows, maxw=1000):
+    """本物のコメント画面の見た目：ぼかしたアイコン・名前の下に、本物の文字を切り抜いて社長指定の行で並べる"""
+    head = cm.crop((0, 0, 560, 100)); lh = 58
+    w = max(head.width, 140 + max(r.width for r in rows) + 40); h = 100 + lh * len(rows) + 30
+    im = Image.new('RGB', (w, h), (255, 255, 255)); im.paste(head, (0, 0))
+    for k, r in enumerate(rows): im.paste(r, (140, 100 + k * lh + (lh - r.height) // 2))
+    sc = min(1.6, maxw / w); im = im.resize((int(w * sc), int(h * sc)), Image.LANCZOS)
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0)); mk = Image.new('L', im.size, 0)
+    ImageDraw.Draw(mk).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 26, fill=255); out.paste(im, (0, 0), mk)
+    return out
+CLIP_SCHOOL = real_card([piece((140, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])   # しかもお金がないと言ってるのに／スクール通えたのかな？
+CLIP_CARD = real_card([piece((140, 512, 536, 562)), piece((536, 512, 966, 562))])                          # カードで使えるお金も／ほとんどないらしいので
+CLIP_KAKEI = real_card([piece((972, 512, 1050, 562), (140, 570, 790, 622))])                               # この方の家計はどうなってるんだろうか。（1行）
+CLIP_GUTS = real_card([piece((140, 630, 462, 688)), piece((462, 630, 1035, 688))])                         # ガッツがあるとか／そういう次元ではない気がする。
 
 
 # ---- コメント全体に赤で線・枠（強調したいところ）。順番に引かれていく ----
-CM_CROP = (130, 95, 1090, 700)                      # 文字のところだけ切り抜いて大きく
+CM_CROP = (0, 0, 1140, 705)                         # 実際に来たコメントそのまま（アカウントはぼかし）
 MARKS = [  # (種類, x0, y0, x1, y1, 出る時間) 座標は元の画像
     ('line', 146, 160, 1069, 196, 0.25), ('line', 146, 220, 565, 256, 0.45),   # 小学生の子供2人と…大変だと思うんだけど
     ('box', 146, 276, 1046, 321, 0.85), ('box', 142, 337, 255, 379, 0.95),     # お金がないのにスクール通えたのかな？（枠）
@@ -79,7 +89,7 @@ MARKS = [  # (種類, x0, y0, x1, y1, 出る時間) 座標は元の画像
     ('line', 148, 520, 1042, 556, 1.95), ('line', 146, 580, 785, 616, 2.15),   # カードで使える…家計はどうなってるんだろうか
     ('line', 148, 639, 1021, 675, 2.55),                                        # ガッツがあるとか…
 ]
-def comment_marked(t, maxw=980, maxh=1000):
+def comment_marked(t, maxw=1000, maxh=1000):
     im = cm.copy().convert('RGB'); d = ImageDraw.Draw(im)
     for kind, x0, y0, x1, y1, st in MARKS:
         if t < st: continue
