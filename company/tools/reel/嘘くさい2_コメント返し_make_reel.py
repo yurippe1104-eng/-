@@ -12,7 +12,7 @@ SONG_SRC = m.ROOT + '/company/data/嘘くさいリール2/曲_お前嘘臭ぇん
 SONG_START = 6.30          # 録画の中で曲が始まる所
 SONG_END = 16.5            # 曲の長さ（約16.5秒）
 LOOP = 16.5                # 曲と右上の動画を2回くり返して約33秒にする（社長 2026-12-16）
-TOTAL = 24.8               # 約25秒。曲の2回目は途中で終わってOK（社長 2026-12-16）
+TOTAL = 27.6               # 約28秒（時間・カードの答えを少し長く）。曲の2回目は途中で終わってOK（社長 2026-12-16）
 m.PIP_DIR = '/tmp/claude-0/s/060083454882/scratchpad/sugi/pip'
 def _ensure_pip():
     if not os.path.isdir(m.PIP_DIR) or len(os.listdir(m.PIP_DIR)) < 480:
@@ -158,19 +158,19 @@ def frame_core(t):
         place(cv, cb, W / 2, y0 + s0.height + GAP * 3, u, 0, 'none')
     elif u < G[12]:                    # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
         shk = qa(cv, u, CLIP_SCHOOL, G[5], a1, [G[7], G[8]], flash_at=G[8], shake_at=G[8])
-    elif u < G[19]:                    # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの
-        shk = qa(cv, u, CLIP_NINSHIN, G[12], a4, [G[14], G[15], G[16], G[17]], flash_at=G[17], shake_at=G[17])
-    elif u < G[26]:                    # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん
-        shk = qa(cv, u, CLIP_CARD, G[19], a2, [G[21], G[22], G[22] + 0.15, G[23]], shake_at=G[22])
-    elif u < G[33]:                    # この方の家計はどうなってるんだろうか → 家計？せどりで稼いでます
-        shk = qa(cv, u, CLIP_KAKEI, G[26], a3, [G[28], G[29], G[30]], flash_at=G[29], shake_at=G[29])
-    elif u < G[40]:                    # ガッツがあるとか…次元ではない → そう。覚悟の次元
-        shk = qa(cv, u, CLIP_GUTS, G[33], e1, [G[35], G[36]], flash_at=G[36], shake_at=G[36])
-    elif u < G[45]:                    # 3児ママでも やる人はやる
-        stack_at(cv, e2, u, [G[40], G[41]], 'bon')
+    elif u < G[22]:                    # 妊娠中、出産後にスクール行ってる時間あるのか → スクールは3人目のずっと前 それに時間は作るもの（文が長いので長め 社長）
+        shk = qa(cv, u, CLIP_NINSHIN, G[12], a4, [G[14], G[15], G[17], G[18]], flash_at=G[18], shake_at=G[18])
+    elif u < G[32]:                    # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん 仕入れに使ってないだけ（長め 社長）
+        shk = qa(cv, u, CLIP_CARD, G[22], a2, [G[24], G[25], G[25] + 0.15, G[27]], shake_at=G[25])
+    elif u < G[39]:                    # この方の家計はどうなってるんだろうか → 家計？せどりで稼いでます
+        shk = qa(cv, u, CLIP_KAKEI, G[32], a3, [G[34], G[35], G[36]], flash_at=G[35], shake_at=G[35])
+    elif u < G[46]:                    # ガッツがあるとか…次元ではない → そう。覚悟の次元
+        shk = qa(cv, u, CLIP_GUTS, G[39], e1, [G[41], G[42]], flash_at=G[42], shake_at=G[42])
+    elif u < G[51]:                    # 3児ママでも やる人はやる
+        stack_at(cv, e2, u, [G[46], G[47]], 'bon')
     else:                              # 本気で人生変えたい人はフォローしてね
         items = END_ITEMS[ENDV]
-        stack_at(cv, items, u, [G[45] + k * 0.15 for k in range(len(items))], 'bon', gap=GAP * 3)   # 「今すぐフォロー！」は出さない
+        stack_at(cv, items, u, [G[51] + k * 0.15 for k in range(len(items))], 'bon', gap=GAP * 3)   # 「今すぐフォロー！」は出さない
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
@@ -184,9 +184,9 @@ if __name__ == '__main__':
     O = LEAD
     if mode == 'board':
         pts = [(0.8, 'コメント 0秒〜'), (2.2, 'コメント（線が出た所）'), (3.0, 'スクール代は？ 2.4秒〜'), (5.0, '払った'),
-               (6.2, '妊娠中の時間は？ 5.6秒〜'), (8.4, '時間は作るもの'), (9.3, 'カードのお金も 8.7秒〜'), (11.6, 'カード？'),
-               (12.5, '家計は？ 11.9秒〜'), (14.8, '家計の答え'), (15.6, 'ガッツの次元 15.1秒〜'), (18.0, '覚悟の次元'),
-               (20.0, 'やる人はやる 18.5秒〜'), (23.5, '最後 20.7秒〜')]
+               (6.2, '妊娠中の時間は？ 5.6秒〜'), (9.8, '時間は作るもの'), (10.5, 'カードのお金も 10.1秒〜'), (14.2, '仕入れに使ってないだけ'),
+               (15.2, '家計は？ 14.6秒〜'), (17.9, '家計の答え'), (18.8, 'ガッツの次元 18.2秒〜'), (20.6, '覚悟の次元'),
+               (22.8, 'やる人はやる 21.4秒〜'), (26.5, '最後 23.4秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
         for i, (t, lab) in enumerate(pts):
