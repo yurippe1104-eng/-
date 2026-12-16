@@ -213,7 +213,7 @@ TOTAL = END + 8 * B + 1.45   # 約24.4秒（3本目の録画で曲が1:25まで�
 
 USO_BIG = [brush([('嘘くせぇ', 250, WH)], sh=10), brush([('んだよ', 250, WH)], sh=10)]
 USO_MID = [brush([('嘘くせぇんだよ', 150, WH)], sh=8)]
-h1 = brush([('自分の利益商品 見てたら…', 66, GR)], shadow=None, thick=0)
+h1 = brush([('自分の実売データ 見てたら…', 66, GR)], shadow=None, thick=0)
 l2 = lyric('その夢も その涙も'); l4 = [lyric('綺麗な言葉で'), lyric('包んだところで'), lyric('中身がねぇなら')]
 p2 = [brush([('330円', 180, RD), ('で', 90, WH)], sh=6), brush([('買ったキティが', 90, WH)], sh=5)]
 p3 = brush([('5,980円', 180, RD), ('で売れた', 90, WH)], sh=6)
@@ -284,16 +284,18 @@ def draw_pip(cv, t):
     cv.alpha_composite(PIP_LABEL, (x - PIP_LABEL.width - 20, y + fr.height // 2 - PIP_LABEL.height // 2))
 
 LEAD = 1.45   # 「腹くくってんだよ」の「腹」（YouTube 0:59.0）から曲を入れる。そこから「嘘くせぇんだよ」まで
-l0 = lyric('腹くくってんだよ', 110)
+l0 = [brush([('自分の実売データ', 120, WH)], sh=6), brush([('見てたら…', 120, WH)], sh=6)]  # 歌詞「腹くくってんだよ」は出さない（社長）
 def frame(t):
     cv = frame_core(t).convert('RGBA'); draw_pip(cv, t); return cv.convert('RGB')
 
 def frame_core(t):
     if t >= LEAD: return frame_main(t - LEAD)
     cv = BG.copy()       # 腹くくってんだよ：文字と商品を先に見せておき、嘘くせぇんだよでダーン
-    y = TOP; place(cv, h1, W / 2, y, t, 0.0, 'none'); y += h1.height + GAP * 2
+    y = TOP + h1.height + GAP * 2
     hb = sum(u.height for u in USO_BIG) + GAP
-    place(cv, l0, W / 2, y + (hb - l0.height) / 2, t, 0.0, 'bon'); y += hb + GAP
+    hl = l0[0].height + GAP + l0[1].height; yy = y + (hb - hl) / 2
+    for q in l0: place(cv, q, W / 2, yy, t, 0.0, 'none'); yy += q.height + GAP
+    y += hb + GAP
     hh = min(BOTTOM - y, 520); a = bframe(kitty_sold, 430, hh); b = bframe(pika_sold, 430, hh)
     place(cv, a, W / 2 - 225, y + (BOTTOM - y - a.height) / 2, t, 0.0, 'none')
     place(cv, b, W / 2 + 225, y + (BOTTOM - y - b.height) / 2, t, 0.0, 'none')
@@ -365,7 +367,7 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     if mode == 'board':
         O = LEAD
-        pts = [(0.7, '腹くくってんだよ 0秒〜'), (O + 1.6, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.3, 'その夢も 3.3秒〜'), (O + 4.2, '嘘くせぇんだよ2 5.1秒〜'),
+        pts = [(0.7, '自分の実売データ見てたら 0秒〜'), (O + 1.6, '嘘くせぇんだよ1 1.5秒〜'), (O + 3.3, 'その夢も 3.3秒〜'), (O + 4.2, '嘘くせぇんだよ2 5.1秒〜'),
                (O + 5.4, '金額に寄る'), (O + 9.3, '中身がねぇなら 9.9秒〜'), (O + 10.7, '嘘くせぇんだよ3 11.9秒〜'), (O + 12.2, '金額に寄る'),
                (O + 14.2, '一番信じてない'), (O + 16.2, '本当に売れたのよ 16.0秒〜'), (O + 18.9, '最後の一言 17.9秒〜'), (O + 21.5, 'フォロー 20.7秒〜')]
         tw, th = 360, 640; cols = 5
