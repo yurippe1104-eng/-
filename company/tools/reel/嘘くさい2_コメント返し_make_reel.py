@@ -52,10 +52,22 @@ def clip_card(rows, maxw=900):
     y = pad
     for r in rs: out.paste(r, ((w - r.width) // 2, y)); y += r.height + 10
     return out
-CLIP_SCHOOL = clip_card([piece((140, 280, 380, 324)), piece((380, 280, 733, 324)), piece((733, 280, 1050, 324), (140, 336, 262, 380))])
-CLIP_CARD = clip_card([piece((140, 512, 422, 562)), piece((422, 512, 694, 562)), piece((694, 512, 966, 562))])
-CLIP_GUTS = clip_card([piece((140, 630, 462, 688)), piece((462, 630, 735, 688)), piece((735, 630, 1035, 688))])
-CLIP_KAKEI = clip_card([piece((972, 512, 1050, 562), (140, 570, 340, 622)), piece((340, 570, 576, 622)), piece((576, 570, 790, 622))])
+# 行の切り方は社長の指定（2026-12-16）。画像の切り抜きだと小さくなるので、同じ文を文字で書き直して大きく見せる
+def text_card(lines, maxw=1000, maxsz=80):
+    pad = 44; sz = maxsz
+    while sz > 30 and max(ImageDraw.Draw(Image.new('L', (1, 1))).textlength(l, font=m.F(sz)) for l in lines) > maxw - pad * 2: sz -= 2
+    f = m.F(sz); lh = int(sz * 1.45)
+    tw = max(int(ImageDraw.Draw(Image.new('L', (1, 1))).textlength(l, font=f)) for l in lines)
+    w = tw + pad * 2; h = lh * len(lines) + pad * 2 - int(sz * 0.3)
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(out)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 28, fill=(255, 255, 255, 255))
+    for k, l in enumerate(lines):
+        lw = d.textlength(l, font=f); d.text(((w - lw) / 2, pad + k * lh), l, font=f, fill=(20, 20, 20))
+    return out
+CLIP_SCHOOL = text_card(['しかもお金がないと言ってるのに', 'スクール通えたのかな？'])
+CLIP_CARD = text_card(['カードで使えるお金も', 'ほとんどないらしいので'])
+CLIP_KAKEI = text_card(['この方の家計はどうなってるんだろうか。'])
+CLIP_GUTS = text_card(['ガッツがあるとか', 'そういう次元ではない気がする。'])
 
 
 # ---- コメント全体に赤で線・枠（強調したいところ）。順番に引かれていく ----
@@ -105,12 +117,12 @@ def qa(cv, u, clip, t_clip, ans, t_ans, flash_at=None, shake_at=None):
 def frame_core(t):
     cv = m.BG.copy(); shk = None
     u = t
-    if u < BT[7]:                      # コメント（赤線が順番に出る）。上の文字だけ切り替える
-        top_h = max(s0.height, s1.height)
-        if u < BT[3]: place(cv, s0, W / 2, TOP + (top_h - s0.height) / 2, u, 0, 'none')
-        else: place(cv, s1, W / 2, TOP + (top_h - s1.height) / 2, u, BT[3], 'flip')
-        y = TOP + top_h + GAP * 2
-        cb = comment_marked(u); place(cv, cb, W / 2, y + (BOTTOM - y - cb.height) / 2, u, 0, 'none')
+    if u < BT[7]:                      # コメント（赤線が順番に出る）。上の文字だけ切り替える。文字とコメントをまとめて真ん中に
+        top_h = max(s0.height, s1.height); cb = comment_marked(u)
+        y0 = (TOP + BOTTOM) / 2 - (top_h + GAP * 3 + cb.height) / 2
+        if u < BT[3]: place(cv, s0, W / 2, y0 + (top_h - s0.height) / 2, u, 0, 'none')
+        else: place(cv, s1, W / 2, y0 + (top_h - s1.height) / 2, u, BT[3], 'flip')
+        place(cv, cb, W / 2, y0 + top_h + GAP * 3, u, 0, 'none')
     elif u < BT[14]:                   # お金がないのにスクール通えたのかな？ → 人生変えたかったから払った
         shk = qa(cv, u, CLIP_SCHOOL, BT[7], a1, [BT[9], BT[10]], flash_at=BT[10], shake_at=BT[10])
     elif u < BT[20]:                   # カードで使えるお金もほとんどないらしいので → カード？持ってるに決まってんじゃん
