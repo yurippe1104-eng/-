@@ -81,31 +81,108 @@ def gyotaku():
 GYO = gyotaku()
 FOLLOW = T([('次の釣果も', 120, WH)]); FOLLOW2 = T([('フォローして見てね', 110, YE)])
 
+
+# ================= 原曲のPVの「雰囲気」に寄せる（水そう・線画の白・黒地に魚の群れ・墨の大きな字）=================
+from PIL import ImageFont
+rng3 = random.Random(11)
+def seaweed(d, x0, y0, h, col, wdt=5, ph=0.0):
+    for k in range(3):
+        pts = [(x0 + k * 34 + 26 * math.sin(i / 6 + k + ph), y0 - i * h / 40) for i in range(41)]
+        d.line(pts, fill=col, width=wdt)
+def bubbles_col(d, x, t, col, n=12):
+    for i in range(n):
+        yy = (H - ((t * 260 + i * 140) % H)); r = 6 + (i % 4) * 4
+        d.ellipse((x - r + 8 * math.sin(i + t * 3), yy - r, x + r + 8 * math.sin(i + t * 3), yy + r), outline=col, width=3)
+GRAVEL = Image.new('RGBA', (W, 260), (0, 0, 0, 0)); gd = ImageDraw.Draw(GRAVEL)
+for _ in range(2600):
+    x, y = rng3.uniform(0, W), rng3.uniform(30, 260); r = rng3.uniform(5, 11); v = rng3.randint(150, 235)
+    gd.ellipse((x - r, y - r * 0.8, x + r, y + r * 0.8), fill=(v - 40, v - 20, v, 255))
+def tank(t):
+    """暗い部屋の水そう"""
+    yy = np.linspace(0, 1, H)[:, None, None]
+    arr = (np.array([40, 70, 170]) * (1 - yy) + np.array([20, 30, 110]) * yy) * np.ones((1, W, 1))
+    cv = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert('RGBA'); d = ImageDraw.Draw(cv, 'RGBA')
+    cv.alpha_composite(GRAVEL, (0, H - 260))
+    seaweed(d, 40, H - 180, 620, (40, 120, 70, 255), 10, t); seaweed(d, W - 150, H - 160, 520, (40, 120, 70, 255), 10, t + 1)
+    bubbles_col(d, W - 90, t, (220, 235, 255, 200), 14)
+    d.rectangle((0, 0, W - 1, H - 1), outline=(10, 12, 30, 255), width=28)       # 水そうのふち
+    d.rectangle((28, 28, W - 29, 60), fill=(170, 190, 255, 60))                 # 水面の光
+    return cv
+def white_sketch(t):
+    """白地に線画の水草と泡＋水色の帯"""
+    cv = Image.new('RGBA', (W, H), (250, 250, 250, 255)); d = ImageDraw.Draw(cv, 'RGBA')
+    d.rectangle((W * 0.22, 0, W * 0.78, H * 0.62), fill=(140, 225, 220, 255))
+    seaweed(d, 30, H - 120, 700, (60, 60, 60, 255), 4, t); seaweed(d, W - 140, H - 100, 560, (60, 60, 60, 255), 4, t + 2)
+    for i in range(18):
+        x = W - 70 + 30 * math.sin(i); y = (H - ((t * 200 + i * 110) % H)); r = 10 + (i % 3) * 6
+        d.ellipse((x - r, y - r, x + r, y + r), outline=(60, 60, 60, 255), width=3)
+    return cv
+def black_sketch(t):
+    """黒地に白い線画の水草と泡"""
+    cv = Image.new('RGBA', (W, H), (8, 8, 10, 255)); d = ImageDraw.Draw(cv, 'RGBA')
+    seaweed(d, 30, H - 100, 760, (200, 200, 200, 255), 3, t); bubbles_col(d, W - 80, t, (220, 220, 220, 255), 16)
+    d.line([(W - 260, H - 120), (W - 140, H - 260), (W - 30, H - 120)], fill=(200, 200, 200, 255), width=3)   # 線画のお城の岩
+    return cv
+
+# キティの「魚」：青い魚の体に、キティの顔を入れる
+def kitty_fish(size=260, flip=False):
+    face = m.kitty_face.crop((110, 110, 490, 490)).resize((int(size * 0.62),) * 2, Image.LANCZOS)
+    mk = Image.new('L', face.size, 0); ImageDraw.Draw(mk).ellipse((0, 0, face.width - 1, face.height - 1), fill=255)
+    w, h = size, int(size * 0.72); im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon([(w * 0.70, h * 0.5), (w * 0.99, h * 0.12), (w * 0.93, h * 0.5), (w * 0.99, h * 0.88)], fill=(60, 150, 220, 255), outline=(20, 60, 110), width=4)
+    d.ellipse((w * 0.02, h * 0.06, w * 0.80, h * 0.94), fill=(110, 190, 240, 255), outline=(20, 60, 110), width=5)
+    d.polygon([(w * 0.35, h * 0.08), (w * 0.50, -2), (w * 0.60, h * 0.10)], fill=(60, 150, 220, 255))
+    im.paste(face, (int(w * 0.10), int(h * 0.5 - face.height / 2)), mk)
+    d.ellipse((w * 0.10, h * 0.5 - face.height / 2, w * 0.10 + face.width, h * 0.5 + face.height / 2), outline=(255, 255, 255), width=6)
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
+KFISH = kitty_fish(290)
+def school(cv, t, t_in, n_rows=3):
+    """魚の群れ（キティ魚）が左から泳いでくる。拍ごとに列が増える"""
+    for r in range(n_rows):
+        for c in range(3):
+            if t < t_in[r]: continue
+            p = min(1, (t - t_in[r]) / 0.25)
+            x = 190 + c * 300 + (r % 2) * 110 - (1 - m.ease_out(p)) * 700 + 14 * math.sin(t * 6 + r + c)
+            y = 600 + r * 260 + 10 * math.sin(t * 5 + c)
+            cv.alpha_composite(KFISH, (int(x - KFISH.width / 2), int(y)))
+INK = ImageFont.truetype(m.ROOT + '/company/字体帳/fonts/YujiSyuku-Regular.ttf', 760)
+def ink_kanji(ch='釣'):
+    im = Image.new('RGBA', (900, 900), (0, 0, 0, 0)); ImageDraw.Draw(im).text((450, 450), ch, font=INK, fill=(10, 10, 10), anchor='mm')
+    return im.crop(im.getbbox())
+KANJI = ink_kanji()
+SEAL = Image.new('RGBA', (110, 110), (0, 0, 0, 0)); ImageDraw.Draw(SEAL).ellipse((4, 4, 106, 106), fill=(215, 30, 30))
+
 def stack(cv, items, t, starts, style='bon', top=TOP + 170, bottom=BOTTOM, gap=GAP * 2):
     hs = sum(i.height for i in items) + gap * (len(items) - 1); y = top + (bottom - top - hs) / 2
     for it, st in zip(items, starts):
         place(cv, it, W / 2, y, t, st, style); y += it.height + gap
 
 def frame(t):
-    cv = bg(t)
-    if t < L4:
-        place(cv, HEAD, W / 2, TOP - 40, t, 0, 'none')
-    if t < L2:                                   # 今日も 棚の海へ 出航だ！
-        stack(cv, s_l1, t, [0.0, L1, L1 + 1.3])
-    elif t < F1:                                 # ワゴンの底！ → 仕入れた時の写真
-        stack(cv, [s_l2, SHOP], t, [L2, L2 + 0.42])
-    elif t < L3:                                 # ヒット！ヒット！ヒット！ キティがどんどん大きく
-        k = 0 if t < F2 else (1 if t < F3 else 2)
-        sc = [520, 660, 800][k]
-        im = framed(KITTY, sc, sc)
-        stack(cv, [HIT, im], t, [F1, [F1, F2, F3][k]], 'bon')
-        m.flash_red(cv, t - [F1, F2, F3][k], 0.1) if False else None
-    elif t < L4:                                 # 330円の 小さな魚
-        stack(cv, [s_l3a, s_l3b, framed(KITTY, 560, 560)], t, [L3, L3 + 0.84, L3])
-    elif t < INST:                               # 売れたら 5,980円！ → 売れた画面
+    if t < L1: cv = tank(t)
+    elif t < L2: cv = white_sketch(t)
+    elif t < F1: cv = white_sketch(t)
+    elif t < L4: cv = black_sketch(t)
+    else: cv = tank(t)
+    if t < L1:                                   # 水そうの前で「今日の釣果」
+        stack(cv, [T([('今日の釣果', 170, YE)], sh=9)], t, [0.0], 'bon', top=TOP)
+    elif t < L2:                                 # 白地の線画：今日も 棚の海へ 出航だ！
+        stack(cv, s_l1, t, [L1, L1 + 0.84, L1 + 1.68], top=TOP)
+    elif t < F1:                                 # 墨の大きな「釣」→ ワゴンの底！＋仕入れ写真
+        if t < L2 + 0.42:
+            k = m.ease_out((t - L2) / 0.2); kj = KANJI.resize((int(KANJI.width * (1.6 - 0.6 * k)), int(KANJI.height * (1.6 - 0.6 * k))))
+            cv.alpha_composite(kj, (int(W / 2 - kj.width / 2), int(H / 2 - kj.height / 2) - 100)); cv.alpha_composite(SEAL, (W // 2 + 260, H // 2 + 200))
+        else: stack(cv, [s_l2, SHOP], t, [L2 + 0.42, L2 + 0.42], top=TOP)
+    elif t < L3:                                 # 黒地：ヒット！ヒット！ヒット！ キティ魚の群れが1列ずつ
+        stack(cv, [HIT], t, [F1], 'bon', top=TOP, bottom=TOP + 260)
+        school(cv, t, [F1, F2, F3])
+    elif t < L4:                                 # 330円の 小さな魚（群れはそのまま泳ぐ）
+        school(cv, t, [0, 0, 0])
+        cv.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, 110)))
+        stack(cv, [s_l3a, s_l3b], t, [L3, L3 + 0.84], top=TOP, bottom=BOTTOM)
+    elif t < INST:                               # 水そう：売れたら 5,980円！ → 売れた画面
         sold = m.sold_full_img(m.kitty_full, m.kitty_pb, 560, 700, t, L4 + 1.26, 999, 0, 0)
         stack(cv, [s_l4a, s_l4b, sold], t, [L4, L4 + 0.84, L4 + 0.42], top=TOP - 40)
-    else:                                        # 本日の魚拓 ＋ フォロー
+    else:                                        # 水そう：本日の魚拓 ＋ フォロー
         g = GYO if t < INST + 3.2 else GYO.resize((int(GYO.width * 0.78), int(GYO.height * 0.78)), Image.LANCZOS)
         if t < INST + 3.2: stack(cv, [g], t, [INST], 'drop', top=TOP - 60)
         else: stack(cv, [g, FOLLOW, FOLLOW2], t, [INST, INST + 3.2, INST + 3.5], 'bon', top=TOP - 80, gap=GAP)
@@ -114,7 +191,7 @@ def frame(t):
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'board'
     if mode == 'board':
-        pts = [(0.5, '今日の釣果 0秒〜'), (3.5, '出航だ 0.9秒〜'), (5.6, 'ワゴンの底 4.2秒〜'), (6.3, 'ヒット 6.1秒〜'),
+        pts = [(0.5, '今日の釣果 0秒〜'), (3.5, '出航だ 0.9秒〜'), (4.4, '墨の「釣」 4.2秒〜'), (5.6, 'ワゴンの底'), (6.3, 'ヒット 6.1秒〜'),
                (7.3, 'ヒット×3'), (9.5, '330円 7.7秒〜'), (12.6, '5,980円 10.6秒〜'), (15.5, '本日の魚拓 13.5秒〜'), (20.0, 'フォロー 16.7秒〜')]
         tw, th, cols = 360, 640, 5; rows = (len(pts) + cols - 1) // cols
         bd = Image.new('RGB', (tw * cols + 20 * (cols + 1), (th + 70) * rows + 20), (250, 250, 250)); dd = ImageDraw.Draw(bd)
