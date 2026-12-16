@@ -169,6 +169,54 @@ def fish_hood(size=300):
     im.paste(face, (fx, fy), mk)
     return im
 HOOD = fish_hood(300)
+
+# ================= 大人数のダンス（PVの「しま模様シャツ＋魚のかぶりもの」で並んで踊る場面）=================
+NAVY2, GRAY = (40, 50, 110, 255), (120, 125, 135, 255)
+def _limb(d, pts, col, wd):
+    d.line(pts, fill=col, width=wd, joint='curve')
+    for x, y in pts: d.ellipse((x - wd / 2, y - wd / 2, x + wd / 2, y + wd / 2), fill=col)
+def _stripe_limb(d, pts, wd):
+    _limb(d, pts, (245, 245, 250, 255), wd); _limb(d, pts, NAVY2, int(wd * 0.55))
+# ポーズ：(左腕の ひじ,手), (右腕の ひじ,手), 足の開き, 体の上下
+POSES = [
+    (((-95, 40), (-170, -40)), ((95, 40), (170, -40)), 60, 0),     # 両手を上げて ひらひら
+    (((-100, 90), (-60, 150)), ((110, 20), (200, -60)), 90, 18),   # 右手を ななめ上へ
+    (((-90, 100), (-170, 150)), ((90, 100), (170, 150)), 110, 30), # ひざを曲げて 両手を横
+    (((-110, 20), (-200, -60)), ((100, 90), (60, 150)), 90, 18),   # 左手を ななめ上へ
+]
+def dancer(pi):
+    la, ra, leg, dy = POSES[pi]
+    w, h = 460, 760; im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    cx, sy = w // 2, 300 + dy                     # 肩の高さ
+    hip = sy + 210
+    _limb(d, [(cx - 34, hip), (cx - leg, hip + 140), (cx - leg + 10, h - 30)], GRAY, 58)   # ズボン
+    _limb(d, [(cx + 34, hip), (cx + leg, hip + 140), (cx + leg - 10, h - 30)], GRAY, 58)
+    for sx in (-1, 1): d.ellipse((cx + sx * (leg - 10) - 40, h - 52, cx + sx * (leg - 10) + 40, h - 14), fill=(30, 30, 35, 255))
+    d.rounded_rectangle((cx - 82, sy - 10, cx + 82, hip + 30), 34, fill=(245, 245, 250, 255))   # しま模様のシャツ
+    for k in range(7): d.rectangle((cx - 82, sy + 4 + k * 34, cx + 82, sy + 20 + k * 34), fill=NAVY2)
+    for sx, (e, hd) in ((-1, la), (1, ra)):
+        _stripe_limb(d, [(cx + sx * 70, sy + 18), (cx + e[0], sy + e[1]), (cx + hd[0], sy + hd[1])], 44)
+        d.ellipse((cx + hd[0] - 20, sy + hd[1] - 20, cx + hd[0] + 20, sy + hd[1] + 20), fill=(255, 255, 255, 255), outline=(60, 60, 60, 255), width=3)
+    hd_ = HOOD.resize((230, 265), Image.LANCZOS); im.alpha_composite(hd_, (cx - 115, sy - 255))
+    return im
+DANCERS = [dancer(i) for i in range(len(POSES))]
+DSIZE = {}
+def dsprite(pi, sc):
+    k = (pi, round(sc, 2))
+    if k not in DSIZE: DSIZE[k] = DANCERS[pi].resize((int(460 * sc), int(760 * sc)), Image.LANCZOS)
+    return DSIZE[k]
+BEAT = 0.453
+ROWS = [(0.30, 8, 1130), (0.42, 7, 1320), (0.58, 6, 1560), (0.80, 4, 1900)]   # (大きさ, 人数, 足の位置)
+def crowd(cv, t, t0, rows=ROWS, shift=0):
+    """みんなで同じ振りを、拍に合わせて踊る（後ろの列から順に少し遅れて）"""
+    for ri, (sc, n, fy) in enumerate(rows):
+        b = int(max(0, t - t0 - ri * 0.06) / BEAT)
+        pi = b % len(POSES); sp = dsprite(pi, sc)
+        span = W * (0.62 + 0.38 * ri / 3)
+        for i in range(n):
+            x = W / 2 - span / 2 + span * (i + 0.5) / n + (span / n / 2 if ri % 2 else 0) * 0 + shift
+            hop = -int(22 * sc * abs(math.sin((t - t0) / BEAT * math.pi)))
+            cv.alpha_composite(sp, (int(x - sp.width / 2), int(fy - sp.height + hop)))
 def tank_far(t):
     """真っ暗な部屋に、光る水そうが1つ。そこへ寄っていく"""
     cv = Image.new('RGBA', (W, H), (6, 8, 18, 255))
@@ -201,11 +249,13 @@ def frame(t):
     else: cv = tank(t)
     if t < L1:                                   # 暗い部屋の光る水そう（魚のかぶりものキティが4人）へ寄る
         stack(cv, [T([('今日の釣果', 170, YE)], sh=9)], t, [0.0], 'bon', top=TOP - 60, bottom=TOP + 200)
-    elif t < L2:                                 # 白地の線画：今日も 棚の海へ 出航だ！
-        stack(cv, s_l1, t, [L1, L1 + 1.26], top=TOP)
+    elif t < L2:                                 # 白地の線画：大人数で踊る ＋ ジャンクの海の 大物探し
+        crowd(cv, t, L1)
+        stack(cv, s_l1, t, [L1, L1 + 1.26], top=TOP - 120, bottom=TOP + 420)
     elif t < F1:                                 # 墨の大きな「釣」→ ワゴンの底！＋仕入れ写真
         if t < L2 + 0.42:
             k = m.ease_out((t - L2) / 0.2); kj = KANJI.resize((int(KANJI.width * (1.6 - 0.6 * k)), int(KANJI.height * (1.6 - 0.6 * k))))
+            crowd(cv, t, L1, rows=[(0.46, 6, H - 120)])
             cv.alpha_composite(kj, (int(W / 2 - kj.width / 2), int(H / 2 - kj.height / 2) - 100)); cv.alpha_composite(SEAL, (W // 2 + 260, H // 2 + 200))
         else: stack(cv, [s_l2, SHOP], t, [L2 + 0.42, L2 + 0.42], top=TOP)
     elif t < L3:                                 # 黒地：ヒット！ヒット！ヒット！ キティ魚の群れが1列ずつ
