@@ -156,10 +156,8 @@ def frame_core(t):
     elif u < BT[34]:                   # 3児ママでも やる人はやる
         stack_at(cv, e2, u, [BT[31], BT[32]], 'bon')
     else:                              # 本気で人生変えたい人はフォローしてね
-        p = u - BT[34]; y = (TOP + BOTTOM) / 2 - (RIB2.height + 60 + m.BTN.height) / 2
+        y = (TOP + BOTTOM) / 2 - RIB2.height / 2      # 「今すぐフォロー！」のボタンは出さない（社長 2026-12-16）
         place(cv, RIB2, W / 2, y, u, BT[34], 'drop')
-        sc = 1 + 0.07 * max(0, math.sin(p * 2 * math.pi / (2 * B2))) if p > 0.4 else 1
-        place(cv, m.BTN, W / 2, y + RIB2.height + 60, u, BT[34] + 0.25, 'bon', zoom=sc)
     if shk is not None and 0 <= shk < 0.3:
         a = 22 * (1 - shk / 0.3); dx = int(a * math.sin(shk * 90)); dy = int(a * math.cos(shk * 70))
         out = m.BG.copy(); out.alpha_composite(cv.crop((max(0, -dx), max(0, -dy), W - max(0, dx), H - max(0, dy))), (max(0, dx), max(0, dy))); cv = out
