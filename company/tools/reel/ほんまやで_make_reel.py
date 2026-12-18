@@ -12,15 +12,15 @@ F_TK = FD + 'ReggaeOne-Regular.ttf'  # ツッコミ用のカクカクした字�
 OUT = '/home/user/-/company/videos/ほんまやで_替え歌_パート編.mp4'
 OUT_M = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_曲入り.mp4'
 BOARD = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_絵コンテ.png'
-SONG = None   # 曲の録画ファイル（「ほんまやで」の秒数が決まったら入れる）
-REC0 = 0.0    # 録画の何秒から曲を使うか
+SONG = '/home/user/-/company/data/ほんまやで/曲_画面録画_0051-0134.mp4'  # YouTube 0:51〜1:34（録画の秒数＋37＝YouTubeの秒数）
+REC0 = 17.042  # 録画の何秒から曲を使うか（試し：YouTube 約0:54.0 の小節の頭から。社長に確認してずらす）
 
 # PVの色
 CREAM, SALMON, MUSTARD, MINT = (250, 236, 210), (245, 150, 125), (255, 205, 70), (120, 205, 190)
 ORANGE, BROWN, NUMRED = (240, 140, 40), (55, 25, 10), (255, 80, 45)
 TOP, BOTTOM, SIDE = 300, 1600, 100
 
-BEAT = 0.418           # 録画から測ったテンポ（約143）
+BEAT = 0.4225          # 録画から測ったテンポ（約142）
 BAR = BEAT * 4
 KICK_BEAT = 4          # 決めゼリフが出る拍（「ほんまやで」の位置がわかったら合わせる）
 PAIR_BEATS = 8
