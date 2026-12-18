@@ -1,4 +1,4 @@
-# 替え歌リール「ほんまやで」（A案：パート編）— PVっぽい色（暗い暖色のステージ＋光る輪＋パステル）
+# 替え歌リール「ほんまやで」（A案：パート編・曲の歌に合わせた版）— PVっぽい色（暗い暖色のステージ＋光る輪＋パステル）
 # 使い方: python3 ほんまやで_make_reel.py board   → 絵コンテ
 #         python3 ほんまやで_make_reel.py         → 動画（無音版。SONG と REC0 が決まれば曲入り版も）
 import sys, math, subprocess
@@ -13,7 +13,7 @@ OUT = '/home/user/-/company/videos/ほんまやで_替え歌_パート編.mp4'
 OUT_M = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_曲入り.mp4'
 BOARD = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_絵コンテ.png'
 SONG = '/home/user/-/company/data/ほんまやで/曲_画面録画_0051-0134.mp4'  # YouTube 0:51〜1:34（録画の秒数＋37＝YouTubeの秒数）
-REC0 = 17.042  # 録画の何秒から曲を使うか（試し：YouTube 約0:54.0 の小節の頭から。社長に確認してずらす）
+REC0 = 17.9    # 録画の何秒から曲を使うか（YouTube 約0:54.9。最初の「ほんまやで」が動画の1.7秒目に来る）
 
 # PVの色
 CREAM, SALMON, MUSTARD, MINT = (250, 236, 210), (245, 150, 125), (255, 205, 70), (120, 205, 190)
@@ -22,19 +22,27 @@ TOP, BOTTOM, SIDE = 300, 1600, 100
 
 BEAT = 0.4225          # 録画から測ったテンポ（約142）
 BAR = BEAT * 4
-KICK_BEAT = 4          # 決めゼリフが出る拍（「ほんまやで」の位置がわかったら合わせる）
-PAIR_BEATS = 8
+# 曲の中で決めゼリフを歌っている時間（録画の秒数。歌の聞き取り＋拍から測定・±0.1秒）
+#   19.58 ほんまやで／23.33 ほんまやで／26.64 なんでやねん／33.12 ほんまやで／36.70 ほんまやで／46.30 しらんけど（完成動画で聞き直して調整）
+REC_END = 51.0   # 録画のここまで使う（しらんけどの のばしのあと、フォローの帯）
+END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 100, CREAM), 's': (F_K, 76, CREAM), 'n': (F_K, 128, NUMRED), 'N': (F_K, 200, NUMRED)}
-PAIRS = [
-    ([([('月', 'm'), ('5万', 'n'), ('でええなら', 'm')], 0), ([('パートでええやん', 'm')], 2)], 'ほんま\nやで！', MUSTARD, 'tsukkomi'),
-    ([([('独学で', 'm'), ('5万', 'n')], 0), ([('時給にしたら', 's')], 1.5), ([('520円', 'N')], 2.5)], 'なんで\nやねん！', SALMON, 'tsukkomi'),
-    ([([('午前だけパートで', 'm')], 0), ([('5万', 'n'), ('こえるで', 'm')], 2)], 'ほんま\nやで！', MUSTARD, 'tsukkomi'),
-    ([([('それでもやってみたい', 'm')], 0), ([('あんた向いてるかもな', 'm')], 2)], 'しらん\nけど！', MINT, 'tsukkomi'),
+# 場面: (始まり=録画の秒, 決めゼリフ or None, 色, [(行, 出る時間=始まりから何秒後)], 前の場面の行を残すか)
+SLOTS = [
+    (REC0, None, None, [([('パートと独学', 'm')], 0.0), ([('どっちがええ？', 'm')], 0.25)], False),
+    (19.58, 'ほんま\nやで！', MUSTARD, [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.9), ([('パートでええ', 'm')], 1.9)], False),
+    (23.33, 'ほんま\nやで！', MUSTARD, [([('午前だけで', 'm')], 0.9), ([('5万', 'n'), ('こえる', 'm')], 1.9)], False),
+    (26.64, 'なんで\nやねん！', SALMON, [([('独学で', 'm'), ('5万', 'n')], 1.2), ([('時給にしたら', 's')], 2.6), ([('520円', 'N')], 3.6)], False),
+    (33.12, 'ほんま\nやで！', MUSTARD, [([('情報はタダ', 'm')], 0.9), ([('時間はタダちゃう', 'm')], 1.9)], False),
+    (36.70, 'ほんま\nやで！', MUSTARD, [([('それでもやるなら', 'm')], 0.9), ([('確かめてな', 'm')], 1.9)], False),
+    (40.16, None, None, [([('疑うあんた', 'm')], 0.0), ([('向いてるかもな', 'm')], 1.7)], False),
+    (46.30, 'しらん\nけど！', MINT, [], True),
 ]
-T_END = len(PAIRS) * PAIR_BEATS * BEAT
-TOTAL = T_END + 3.2
+T0 = REC0
+TOTAL = REC_END - REC0
+T_END = END_REC - REC0
 
 
 def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True):
@@ -125,16 +133,20 @@ def background(t):
 
 # ---------- 部品 ----------
 PRE = []
-for rows, kick, kc, *kind in PAIRS:
+prev_rows = []
+for st, kick, kc, rows, keep in SLOTS:
     imgs = [(line_img(p), b) for p, b in rows]
-    ki = kicker_img(kick, kc, kind[0] if kind else None)
+    if keep:
+        imgs = [(im, -99) for im, _ in prev_rows]  # 前の場面の文字を残す
+    ki = kicker_img(kick, kc, 'tsukkomi') if kick else None
     gap = 30
-    hh = sum(i.height for i, _ in imgs) + gap * (len(imgs) - 1) + 60 + ki.height
+    hh = sum(i.height for i, _ in imgs) + gap * max(0, len(imgs) - 1) + ((60 + ki.height) if ki else 0)
     y = TOP + ((BOTTOM - TOP) - hh) // 2
     ys = []
     for i, _ in imgs:
         ys.append(y); y += i.height + gap
-    PRE.append((imgs, ys, ki, y + 30))
+    PRE.append((st - REC0, imgs, ys, ki, y + 30 if imgs else y))
+    prev_rows = imgs
 
 
 def band(t, size=64):
@@ -153,24 +165,22 @@ def frame(t):
     shake = 0
     if t >= T_END:
         k = t - T_END
-        s = 1 + 0.6 * max(0, 1 - k / 0.25) ** 2
-        b2 = END_BAND.resize((int(END_BAND.width * s), int(END_BAND.height * s)), Image.LANCZOS)
+        sc = 1 + 0.6 * max(0, 1 - k / 0.25) ** 2
+        b2 = END_BAND.resize((int(END_BAND.width * sc), int(END_BAND.height * sc)), Image.LANCZOS)
         im.alpha_composite(b2, ((W - b2.width) // 2, 900 - b2.height // 2))
         return im.convert('RGB')
-    pi = int(t // (PAIR_BEATS * BEAT))
-    k = t - pi * PAIR_BEATS * BEAT
-    imgs, ys, ki, ky = PRE[pi]
+    cur = [x for x in PRE if x[0] <= t][-1]
+    st, imgs, ys, ki, ky = cur
+    k = t - st
     for (li, b), y in zip(imgs, ys):
-        a = k - b * BEAT
+        a = k - b
         if a < 0:
             continue
-        if any(ch.isdigit() for ch in ''):
-            pass
         sc = 1 + 0.5 * max(0, 1 - a / 0.2) ** 2  # ボーン
         l2 = li.resize((int(li.width * sc), int(li.height * sc)), Image.LANCZOS)
         im.alpha_composite(l2, ((W - l2.width) // 2, y + (li.height - l2.height) // 2))
-    a = k - KICK_BEAT * BEAT
-    if a >= 0:  # 決めゼリフ：特大でポン＋ドンッと揺れる
+    if ki is not None:  # 決めゼリフ：歌った瞬間に特大でポン＋ドンッと揺れる
+        a = k
         sc = 1 + 0.9 * max(0, 1 - a / 0.18) ** 2
         k2 = ki.resize((int(ki.width * sc), int(ki.height * sc)), Image.LANCZOS)
         im.alpha_composite(k2, ((W - k2.width) // 2, ky + (ki.height - k2.height) // 2))
@@ -183,16 +193,19 @@ def frame(t):
 
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'board':
-        times = [i * PAIR_BEATS * BEAT + (KICK_BEAT + 2) * BEAT for i in range(len(PAIRS))] + [T_END + 0.6]
-        labels = [f'{i + 1}. 決めゼリフ' for i in range(len(PAIRS))] + ['5. 最後']
+        ends = [x[0] for x in PRE[1:]] + [T_END]
+        times = [e - 0.1 for e in ends] + [T_END + 0.6]
+        labels = [f'{i + 1}. {PRE[i][0]:.1f}秒〜' for i in range(len(PRE))] + [f'{len(PRE) + 1}. 最後']
         tw, th = 324, 576
-        bd = Image.new('RGB', (len(times) * (tw + 20) + 20, th + 80), (255, 255, 255))
+        cols = 5
+        rws = math.ceil(len(times) / cols)
+        bd = Image.new('RGB', (cols * (tw + 20) + 20, rws * (th + 80) + 20), (255, 255, 255))
         dd = ImageDraw.Draw(bd)
         lf = ImageFont.truetype(F_B, 30)
         for i, (t, lb) in enumerate(zip(times, labels)):
-            x = 20 + i * (tw + 20)
-            bd.paste(frame(t).resize((tw, th), Image.LANCZOS), (x, 60))
-            dd.text((x, 14), lb, font=lf, fill=(60, 60, 60))
+            x, y0 = 20 + (i % cols) * (tw + 20), (i // cols) * (th + 80)
+            bd.paste(frame(t).resize((tw, th), Image.LANCZOS), (x, y0 + 60))
+            dd.text((x, y0 + 14), lb, font=lf, fill=(60, 60, 60))
         bd.save(BOARD); print(BOARD)
     else:
         n = int(TOTAL * FPS)
