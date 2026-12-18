@@ -28,17 +28,27 @@ REC_END = 51.0   # 録画のここまで使う（しらんけどの のばしの
 END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
-STYLE = {'m': (F_K, 100, CREAM), 's': (F_K, 76, CREAM), 'n': (F_K, 128, NUMRED), 'N': (F_K, 200, NUMRED)}
-# 場面: (始まり=録画の秒, 決めゼリフ or None, 色, [(行, 出る時間=始まりから何秒後)], 前の場面の行を残すか)
-SLOTS = [
-    (REC0, None, None, [([('パートと独学', 'm')], 0.0), ([('どっちがええ？', 'm')], 0.25)], False),
-    (19.58, 'ほんま\nやで！', MUSTARD, [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.9), ([('パートでええ', 'm')], 1.9)], False),
-    (23.33, 'ほんま\nやで！', MUSTARD, [([('午前だけで', 'm')], 0.9), ([('5万', 'n'), ('こえる', 'm')], 1.9)], False),
-    (26.64, 'なんで\nやねん！', SALMON, [([('独学で', 'm'), ('5万', 'n')], 1.2), ([('時給にしたら', 's')], 2.6), ([('520円', 'N')], 3.6)], False),
-    (33.12, 'ほんま\nやで！', MUSTARD, [([('情報はタダ', 'm')], 0.9), ([('時間はタダちゃう', 'm')], 1.9)], False),
-    (36.70, 'ほんま\nやで！', MUSTARD, [([('それでもやるなら', 'm')], 0.9), ([('確かめてな', 'm')], 1.9)], False),
-    (40.16, None, None, [([('疑うあんた', 'm')], 0.0), ([('向いてるかもな', 'm')], 1.7)], False),
-    (46.30, 'しらん\nけど！', MINT, [], True),
+STYLE = {'m': (F_K, 128, CREAM), 's': (F_K, 96, CREAM), 'k': (F_K, 150, MUSTARD), 'n': (F_K, 170, NUMRED), 'N': (F_K, 260, NUMRED)}
+# 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
+#   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
+H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
+L7 = 40.16 - REC0
+SCREENS = [
+    (0.0, 'rows', [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('パートの方が', 'k')], 0.2), ([('絶対ええ', 'k')], 0.35)]),
+    (H1, 'kick', ('ほんま\nやで！', MUSTARD)),
+    (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n')], 0.0), ([('×', 's'), ('1日', 'm'), ('3', 'n'), ('時間', 'm')], 0.4), ([('×', 's'), ('週', 'm'), ('3', 'n'), ('日', 'm')], 0.8)]),
+    (H2, 'kick', ('ほんま\nやで！', MUSTARD)),
+    (H2 + 0.85, 'rows', [([('4週で', 'm')], 0.0), ([('54,000円', 'N')], 0.35), ([('月', 'm'), ('5万', 'n'), ('こえ！', 'm')], 1.1)]),
+    (H3, 'kick', ('なんで\nやねん！', SALMON)),
+    (H3 + 0.95, 'rows', [([('独学せどりで', 'm')], 0.0), ([('5万', 'n'), ('稼ぐには', 'm')], 0.35), ([('9時〜15時×週4日', 's')], 1.0), ([('＝', 'm'), ('96時間', 'n')], 1.5)]),
+    (H3 + 3.75, 'rows', [([('時給に', 'm')], 0.0), ([('したら', 'm')], 0.15), ([('520円', 'N')], 0.6)]),
+    (H4, 'kick', ('ほんま\nやで！', MUSTARD)),
+    (H4 + 0.85, 'rows', [([('同じ96時間', 'm')], 0.0), ([('パートなら', 'm')], 0.3), ([('144,000円', 'N')], 0.8)]),
+    (H5, 'kick', ('ほんま\nやで！', MUSTARD)),
+    (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'k')], 0.4), ([('十分', 'k')], 0.55)]),
+    (L7, 'rows', [([('それでも', 's')], 0.0), ([('やってみたいなら', 'm')], 0.3), ([('確かめてから', 'k')], 1.1), ([('決めてな', 'k')], 1.25)]),
+    (L7 + 3.1, 'rows', [([('そんなあんた', 'm')], 0.0), ([('向いてるかもな', 'm')], 0.5)]),
+    (H6, 'kick', ('しらん\nけど！', MINT)),
 ]
 T0 = REC0
 TOTAL = REC_END - REC0
@@ -74,9 +84,9 @@ def line_img(parts):
     return im
 
 
-def kicker_img(t, color, kind=None):
+def kicker_img(t, color, kind=None, big=False):
     if kind == 'tsukkomi':  # カクカクの字＋ななめ＝ツッコミ
-        ls = [text_img(x, F_TK, 230, color, stroke=18, sc=BROWN) for x in t.split('\n')]
+        ls = [text_img(x, F_TK, 330 if big else 230, color, stroke=22 if big else 18, sc=BROWN) for x in t.split('\n')]
         im = Image.new('RGBA', (max(l.width for l in ls) + 60, sum(l.height for l in ls) - 30), (0, 0, 0, 0))
         y = 0
         for i, l in enumerate(ls):  # 2行目は少し右にずらして勢いを出す
@@ -133,20 +143,19 @@ def background(t):
 
 # ---------- 部品 ----------
 PRE = []
-prev_rows = []
-for st, kick, kc, rows, keep in SLOTS:
-    imgs = [(line_img(p), b) for p, b in rows]
-    if keep:
-        imgs = [(im, -99) for im, _ in prev_rows]  # 前の場面の文字を残す
-    ki = kicker_img(kick, kc, 'tsukkomi') if kick else None
-    gap = 30
-    hh = sum(i.height for i, _ in imgs) + gap * max(0, len(imgs) - 1) + ((60 + ki.height) if ki else 0)
-    y = TOP + ((BOTTOM - TOP) - hh) // 2
-    ys = []
-    for i, _ in imgs:
-        ys.append(y); y += i.height + gap
-    PRE.append((st - REC0, imgs, ys, ki, y + 30 if imgs else y))
-    prev_rows = imgs
+for st, kind, c in SCREENS:
+    if kind == 'kick':
+        ki = kicker_img(c[0], c[1], 'tsukkomi', big=True)
+        PRE.append((st, kind, ki, (TOP + BOTTOM) // 2 - ki.height // 2))
+    else:
+        imgs = [(line_img(p), b) for p, b in c]
+        gap = 36
+        hh = sum(i.height for i, _ in imgs) + gap * (len(imgs) - 1)
+        y = TOP + ((BOTTOM - TOP) - hh) // 2
+        ys = []
+        for i, _ in imgs:
+            ys.append(y); y += i.height + gap
+        PRE.append((st, kind, imgs, ys))
 
 
 def band(t, size=64):
@@ -157,7 +166,16 @@ def band(t, size=64):
     return im
 
 
-END_BAND = band('フォローして ゆっくり考えてね')
+def end_card():  # 2行で大きく：フォローして（帯）／ゆっくり考えてね
+    b = band('フォローして', 96)
+    t = line_img([('ゆっくり考えてね', 'm')])
+    im = Image.new('RGBA', (max(b.width, t.width), b.height + 40 + t.height), (0, 0, 0, 0))
+    im.alpha_composite(b, ((im.width - b.width) // 2, 0))
+    im.alpha_composite(t, ((im.width - t.width) // 2, b.height + 40))
+    return im
+
+
+END_BAND = end_card()
 
 
 def frame(t):
@@ -170,22 +188,22 @@ def frame(t):
         im.alpha_composite(b2, ((W - b2.width) // 2, 900 - b2.height // 2))
         return im.convert('RGB')
     cur = [x for x in PRE if x[0] <= t][-1]
-    st, imgs, ys, ki, ky = cur
-    k = t - st
-    for (li, b), y in zip(imgs, ys):
-        a = k - b
-        if a < 0:
-            continue
-        sc = 1 + 0.5 * max(0, 1 - a / 0.2) ** 2  # ボーン
-        l2 = li.resize((int(li.width * sc), int(li.height * sc)), Image.LANCZOS)
-        im.alpha_composite(l2, ((W - l2.width) // 2, y + (li.height - l2.height) // 2))
-    if ki is not None:  # 決めゼリフ：歌った瞬間に特大でポン＋ドンッと揺れる
-        a = k
-        sc = 1 + 0.9 * max(0, 1 - a / 0.18) ** 2
+    k = t - cur[0]
+    if cur[1] == 'kick':  # 決めゼリフだけを特大でパーン＋ドンッ
+        ki, ky = cur[2], cur[3]
+        sc = 1 + 0.9 * max(0, 1 - k / 0.18) ** 2
         k2 = ki.resize((int(ki.width * sc), int(ki.height * sc)), Image.LANCZOS)
         im.alpha_composite(k2, ((W - k2.width) // 2, ky + (ki.height - k2.height) // 2))
-        if 0.15 <= a < 0.35:
-            shake = int(16 * math.sin(a * 90) * (0.35 - a) / 0.2)
+        if 0.15 <= k < 0.35:
+            shake = int(20 * math.sin(k * 90) * (0.35 - k) / 0.2)
+    else:
+        for (li, b), y in zip(cur[2], cur[3]):
+            a = k - b
+            if a < 0:
+                continue
+            sc = 1 + 0.5 * max(0, 1 - a / 0.2) ** 2  # ボーン
+            l2 = li.resize((int(li.width * sc), int(li.height * sc)), Image.LANCZOS)
+            im.alpha_composite(l2, ((W - l2.width) // 2, y + (li.height - l2.height) // 2))
     if shake:
         im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1, shake))
     return im.convert('RGB')
@@ -211,7 +229,7 @@ if __name__ == '__main__':
         n = int(TOTAL * FPS)
         p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                               '-r', str(FPS), '-i', '-', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
-                              '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', OUT], stdin=subprocess.PIPE)
+                              '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'slow', '-c:a', 'aac', OUT], stdin=subprocess.PIPE)
         for i in range(n):
             p.stdin.write(frame(i / FPS).tobytes())
         p.stdin.close(); p.wait(); print(OUT)
