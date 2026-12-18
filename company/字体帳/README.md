@@ -6,6 +6,7 @@
 | **Noto Sans JP Black（ノトサンズ 太）※今の基本** | fonts/NotoSansJP-Black_ja.ttf | 数字・特大の文字・強調 | SIL Open Font License（無料・商用OK） |
 | **Noto Sans JP Bold（ノトサンズ）※今の基本** | fonts/NotoSansJP-Bold_ja.ttf | 吹き出しのテロップ・ふだんの文字 | SIL Open Font License（無料・商用OK） |
 | Dela Gothic One（デラゴシック） | fonts/DelaGothicOne_ja.ttf | 数字・特大の文字・強調（「8,700円で売れた！」など） | SIL Open Font License（無料・商用OK） |
+| **Reggae One（レゲエ ワン）※ツッコミ用** | fonts/ReggaeOne-Regular.ttf | カクカクした字。ななめにして「なんでやねん！」などツッコミの決めゼリフに（2026-12-19 社長） | SIL Open Font License（無料・商用OK） |
 | M PLUS Rounded 1c ExtraBold（エムプラス丸ゴシック） | fonts/MPLUSRounded1c-ExtraBold_ja.ttf | 吹き出しのテロップ・ふだんの文字 | SIL Open Font License（無料・商用OK） |
 
 ## 見た目のルール

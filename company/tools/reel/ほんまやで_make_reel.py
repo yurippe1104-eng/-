@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H, FPS = 1080, 1920, 30
 FD = '/home/user/-/company/字体帳/fonts/'
 F_B, F_K = FD + 'NotoSansJP-Bold_ja.ttf', FD + 'NotoSansJP-Black_ja.ttf'
+F_TK = FD + 'ReggaeOne-Regular.ttf'  # ツッコミ用のカクカクした字（なんでやねん）
 OUT = '/home/user/-/company/videos/ほんまやで_替え歌_パート編.mp4'
 OUT_M = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_曲入り.mp4'
 BOARD = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_絵コンテ.png'
@@ -28,7 +29,7 @@ PAIR_BEATS = 8
 STYLE = {'m': (F_K, 100, CREAM), 's': (F_K, 76, CREAM), 'n': (F_K, 128, NUMRED), 'N': (F_K, 200, NUMRED)}
 PAIRS = [
     ([([('月', 'm'), ('5万', 'n'), ('でええなら', 'm')], 0), ([('パートでええやん', 'm')], 2)], 'ほんまやで！', MUSTARD),
-    ([([('独学で', 'm'), ('5万', 'n')], 0), ([('時給にしたら', 's')], 1.5), ([('520円', 'N')], 2.5)], 'なんでやねん！', SALMON),
+    ([([('独学で', 'm'), ('5万', 'n')], 0), ([('時給にしたら', 's')], 1.5), ([('520円', 'N')], 2.5)], 'なんで\nやねん！', SALMON, 'tsukkomi'),
     ([([('午前だけパートで', 'm')], 0), ([('5万', 'n'), ('こえるで', 'm')], 2)], 'ほんまやで！', MUSTARD),
     ([([('それでもやってみたい', 'm')], 0), ([('あんた向いてるかもな', 'm')], 2)], 'しらんけど！', MINT),
 ]
@@ -65,8 +66,19 @@ def line_img(parts):
     return im
 
 
-def kicker_img(t, color):
-    im = text_img(t, F_K, 190, color, stroke=16, sc=BROWN)
+def kicker_img(t, color, kind=None):
+    if kind == 'tsukkomi':  # カクカクの字＋ななめ＝ツッコミ
+        ls = [text_img(x, F_TK, 230, color, stroke=18, sc=BROWN) for x in t.split('\n')]
+        im = Image.new('RGBA', (max(l.width for l in ls) + 60, sum(l.height for l in ls) - 30), (0, 0, 0, 0))
+        y = 0
+        for i, l in enumerate(ls):  # 2行目は少し右にずらして勢いを出す
+            im.alpha_composite(l, (i * 60, y)); y += l.height - 30
+        sh = 0.22
+        im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE,
+                          (1, sh, -im.height * sh, 0, 1, 0), resample=Image.BICUBIC)
+        im = im.rotate(4, expand=True, resample=Image.BICUBIC)
+    else:
+        im = text_img(t, F_K, 190, color, stroke=16, sc=BROWN)
     mw = W - 2 * SIDE
     if im.width > mw:
         r = mw / im.width
@@ -113,9 +125,9 @@ def background(t):
 
 # ---------- 部品 ----------
 PRE = []
-for rows, kick, kc in PAIRS:
+for rows, kick, kc, *kind in PAIRS:
     imgs = [(line_img(p), b) for p, b in rows]
-    ki = kicker_img(kick, kc)
+    ki = kicker_img(kick, kc, kind[0] if kind else None)
     gap = 30
     hh = sum(i.height for i, _ in imgs) + gap * (len(imgs) - 1) + 60 + ki.height
     y = TOP + ((BOTTOM - TOP) - hh) // 2
