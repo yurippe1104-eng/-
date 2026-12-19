@@ -160,15 +160,42 @@ def main():
             im = compose(bgs[len(bgs) // 2], tl, 40 + i * 5, 0.5, cy, st)
             board.paste(im.resize((tw, th)), (8 + (i % 7) * (tw + 8), 8 + (i // 7) * (th + 8)))
         board.save(V + '絵コンテ_面白系_炎のおしゃれせどりVLOG_試作.jpg', quality=90); return
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
-                          '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', '-preset', 'medium',
-                          '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
-    fi = 0
-    for bgs, tl, cy, st in sc:
-        for j, bg in enumerate(bgs):
-            p.stdin.write(compose(bg, tl, fi, j / FPS, cy, st).tobytes()); fi += 1
-    for fr in end_frames():
-        p.stdin.write(fr.tobytes()); fi += 1
-    p.stdin.close(); p.wait(); print(OUT, fi / FPS, 'sec')
+    SILENT = OUT.replace('.mp4', '_音なし.mp4')
+    if not (len(sys.argv) > 1 and sys.argv[1] == 'sound'):   # sound: 映像はそのまま、音だけ作り直す
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
+                              '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', '-preset', 'medium',
+                              '-movflags', '+faststart', SILENT], stdin=subprocess.PIPE)
+        fi = 0
+        for bgs, tl, cy, st in sc:
+            for j, bg in enumerate(bgs):
+                p.stdin.write(compose(bg, tl, fi, j / FPS, cy, st).tobytes()); fi += 1
+        for fr in end_frames():
+            p.stdin.write(fr.tobytes()); fi += 1
+        p.stdin.close(); p.wait()
+    make_sound(sc, SILENT)
+
+def make_sound(sc, silent):
+    """文字が出るたびに炎のバホーン。数字の場面はドンッ。炎の場面の後ろはずっとパチパチ"""
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location('fx', os.path.join(os.path.dirname(os.path.abspath(__file__)), '炎の効果音.py'))
+    fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
+    total = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', silent],
+                                 capture_output=True, text=True).stdout)
+    t = 0.0; events = []; beds = []
+    big = fx.bahoon(1.3, 1.3); norm = fx.bahoon(1.0, 1.0); small = fx.bahoon(0.8, 0.7); d = fx.don()
+    for i, (bgs, tl, cy, st) in enumerate(sc):
+        dur = len(bgs) / FPS
+        if st == 0:
+            events.append((t, d, 1.0))
+        else:
+            snd = big if (i == 0 or st >= 1.1) else (small if st < 0.9 else norm)
+            events.append((t, snd, 0.95 if snd is big else 0.8))
+            beds.append((t, t + dur, 0.16))
+        t += dur
+    wav = silent.replace('.mp4', '.wav')
+    fx.save_wav(wav, fx.mix(events, total, beds))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', silent, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                    '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-shortest', '-movflags', '+faststart', OUT], check=True)
+    os.remove(wav); print(OUT, total, 'sec')
 
 main()
