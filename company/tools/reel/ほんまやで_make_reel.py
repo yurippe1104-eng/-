@@ -284,6 +284,9 @@ _glw = Image.new('RGBA', CV3.size, (255, 120, 20, 255)); _glw.putalpha(_a3.filte
 CV3F = Image.new('RGBA', CV3.size, (0, 0, 0, 0)); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_rim); CV3F.alpha_composite(CV3)
 _hh = CV1.height + CV2.height + CV3.height - 120
 CY1 = (H - _hh) // 2; CY2 = CY1 + CV1.height + 20; CY3 = CY2 + CV2.height + 20 - 80
+_sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+ImageDraw.Draw(_sh).rounded_rectangle((40, CY1 - 40, W - 40, CY3 + CV3F.height - 60), radius=200, fill=(25, 8, 0, 175))
+TEXT_SHADE = _sh.filter(ImageFilter.GaussianBlur(60))
 CV_T = (0.05, 0.42, 0.8)   # せどり、→ パートに → 惨敗　それぞれ炎がバカーン
 CV_LV = (0.5, 0.7, 1.0)    # 炎の強さ（だんだん大きく）
 CV_C = (CY1 + CV1.height // 2, CY2 + CV2.height // 2, CY3 + CV3.height // 2)
@@ -359,6 +362,8 @@ def cover_frame(t):
         im.alpha_composite(fire_layer(t, pw, CV_C[2]))
     for n, st in enumerate(CV_T):
         blast(im, W // 2, CV_C[n], t - st, n == 2, t)
+    if t >= CV_T[0]:   # 字のうしろを暗くして、炎の上でも読みやすく
+        im.alpha_composite(TEXT_SHADE)
     imgs = (CV1, CV2, CV3F)
     ys = (CY1, CY2, CY3)
     for n, (img, st, y0) in enumerate(zip(imgs, CV_T, ys)):
