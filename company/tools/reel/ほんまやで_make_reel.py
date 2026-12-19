@@ -297,28 +297,54 @@ def fire_colors(v):
     return FIRE_STOPS[i0] * (1 - fr) + FIRE_STOPS[i1] * fr
 
 
+# 放射状の炎のもよう（角度方向に細かく、半径方向に長い＝真ん中から外へ伸びる炎の筋）
+def _polar_noise(na=720, nr=512, seed=9):
+    g = np.random.default_rng(seed)
+    wn = g.standard_normal((na, nr))
+    fa = np.fft.fftfreq(na)[:, None]; fr = np.fft.fftfreq(nr)[None, :]
+    filt = np.exp(-(fa / 0.10) ** 2 - (fr / 0.006) ** 2) + 0.35 * np.exp(-(fa / 0.25) ** 2 - (fr / 0.02) ** 2)
+    x = np.real(np.fft.ifft2(np.fft.fft2(wn) * filt))
+    x = (x - x.mean()) / x.std()
+    return np.clip(0.5 + x * 0.22, 0, 1).astype(np.float32)
+PNOISE = _polar_noise()
+_rr2 = np.random.default_rng(31)
+SPARK = [(_rr2.uniform(0, 2 * math.pi), _rr2.uniform(0.3, 1.0)) for _ in range(160)]
+
+
 def blast(im, cx, cy, k, big, t):
-    """バカーン：炎の火の玉がボワッと広がる＋光の線がパーッと飛ぶ（すぐ消える）"""
-    if k < 0 or k > 0.55:
+    """真ん中からババーン：白い火花がはじけて、炎の輪が外へ一気に広がる（真ん中は少し暗く＝字が見える）"""
+    if k < 0 or k > 0.7:
         return
-    R = (1350 if big else 1050) * (0.25 + 0.75 * (1 - (1 - min(k / 0.2, 1)) ** 3))
-    fade = max(0.0, 1 - k / 0.55) ** 0.8
     sx, sy = FW / W, FH / H
-    dd = np.sqrt(((_fx - cx * sx) / (R * sx)) ** 2 + ((_fy - cy * sy) / (R * sy * 1.15)) ** 2)
-    off = int((FH * 2) - (t * 400) % (FH * 2))
-    n = FIRE_TEX[off:off + FH]
-    v = np.clip((1 - dd) * 2.6 - (1 - n) * 1.1, 0, 1) * fade   # 炎のもようを残す
-    rgba = np.dstack([fire_colors(v), np.clip(v * 400, 0, 255)]).astype(np.uint8)
+    dx, dy = (_fx - cx * sx) / sx, (_fy - cy * sy) / sy          # 本当の画素の距離
+    r = np.sqrt(dx * dx + dy * dy)
+    ang = (np.arctan2(dy, dx) + math.pi) / (2 * math.pi)
+    na, nr = PNOISE.shape
+    ai = (ang * na).astype(int) % na
+    ri = ((r * 0.5 - k * 1200) % nr).astype(int)                  # 外へ流れる
+    n = PNOISE[ai, ri]
+    R = (1500 if big else 1150) * (1 - (1 - min(k / 0.25, 1)) ** 2.5) + 60
+    inside = 1 / (1 + np.exp((r - R) / 45))
+    front = np.exp(-((r - R) / 160) ** 2)
+    hole = np.clip((r - (230 if big else 170)) / 220, 0, 1)        # 真ん中の穴
+    fade = 1.0 if k < 0.3 else max(0.0, 1 - (k - 0.3) / 0.4)
+    e = inside * (0.5 + 0.8 * front) * (0.3 + 0.7 * hole)
+    v = np.clip((n * 0.9 + e * 0.8 - 0.62) * 2.4, 0, 1) * fade   # 画面いっぱいの炎＋放射の筋
+    rgba = np.dstack([fire_colors(v), np.clip(v * 380, 0, 255)]).astype(np.uint8)
     im.alpha_composite(Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC))
-    if k < 0.3:   # 光の線
+    if k < 0.16:   # 最初の白い火花（真ん中でパーッ）
         lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        f2 = 1 - k / 0.3
-        for a, ln, w in RAYS:
-            r0, r1 = R * 0.15, R * (0.7 + 1.0 * ln)
-            d.polygon([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a - w), cy + r1 * math.sin(a - w)),
-                       (cx + r1 * math.cos(a + w), cy + r1 * math.sin(a + w))], fill=(255, 245, 200, int(200 * f2)))
-        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3)))
+        f2 = 1 - k / 0.16
+        L = 200 + 900 * min(k / 0.1, 1)
+        for a, ln in SPARK:
+            r1 = L * ln
+            d.line([(cx + 30 * math.cos(a), cy + 30 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))],
+                   fill=(255, 250, 225, int(255 * f2)), width=5)
+        rc = 120 + 900 * k
+        d.ellipse((cx - rc, cy - rc, cx + rc, cy + rc), fill=(255, 250, 230, int(255 * f2 ** 2)))
+        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(10)))
+        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(2)))
 
 
 def cover_frame(t):
@@ -363,29 +389,43 @@ def cover_frame(t):
 
 
 def make_sfx(path, total, times, sr=44100):
-    """バコーンの音（炎の爆発。自分で作った音。人の音源は使わない）
-    ボワッ（吸いこむ風）→ バコーン（低いドン＋破裂）→ ゴォォ（炎のうなり）＋パチパチ"""
+    """真ん中からババーンの音（自分で作った音。人の音源は使わない）
+    ヒュッ（ためる）→ バ・バーン（2回たたく＋低いドーン）→ ゴォォ（炎）＋響き"""
     n = int(total * sr)
     out = np.zeros(n, np.float32)
     g = np.random.default_rng(3)
     def lp(x, k):
         return np.convolve(x, np.ones(k) / k, 'same')
-    for i, t0 in enumerate(times):
-        pre, L = int(0.12 * sr), int(2.0 * sr)
+    def bp(x, k1, k2):
+        return lp(x, k1) - lp(x, k2)
+    def hit(L, big):
         tt = np.arange(L) / sr
-        noise = g.standard_normal(L + pre).astype(np.float32)
-        whoosh = lp(noise[:pre], 8) * np.linspace(0, 1, pre) ** 2 * 0.8          # ボワッ
-        hit = noise[pre:] * np.exp(-tt / 0.025) * 1.2                              # パンッ（破裂）
-        boom = np.sin(2 * np.pi * (85 * tt - 30 * tt ** 2)) * np.exp(-tt / 0.4) * 1.6   # ドーン（低い）
-        boom += np.sin(2 * np.pi * (45 * tt)) * np.exp(-tt / 0.6) * 0.9
-        roar = lp(noise[pre:], 25) * np.exp(-tt / 0.7) * 4.0                       # ゴォォ
-        crk = (g.random(L) < 0.004) * g.standard_normal(L) * 1.5 * np.exp(-tt / 0.9)   # パチパチ
-        x = np.concatenate([whoosh, hit + boom + roar + crk]) * (0.8 if i < len(times) - 1 else 1.0)
-        a = int(t0 * sr) - pre
+        nz = g.standard_normal(L).astype(np.float32)
+        punch = bp(nz, 6, 60) * np.exp(-tt / 0.06) * 3.0                 # バンッ（中音の破裂）
+        sub = np.sin(2 * np.pi * (120 * tt - 70 * tt ** 2)) * np.exp(-tt / (0.5 if big else 0.18)) * (2.0 if big else 0.9)  # ドーン
+        crack = nz * np.exp(-tt / 0.015) * 1.0
+        return punch + sub + crack
+    for i, t0 in enumerate(times):
+        L = int(2.2 * sr)
+        tt = np.arange(L) / sr
+        x = np.zeros(L + int(0.25 * sr), np.float32)
+        o = int(0.25 * sr)                       # ここが爆発の瞬間
+        riser = lp(g.standard_normal(o).astype(np.float32), 5) * np.linspace(0, 1, o) ** 3 * 0.9   # ヒュッ
+        x[:o] += riser
+        h1 = int(0.07 * sr)                      # バ（1回目）
+        x[o - h1:o - h1 + int(0.3 * sr)] += hit(int(0.3 * sr), False)
+        x[o:o + L] += hit(L, True)                # バーン（2回目・大きい）
+        roar = lp(g.standard_normal(L).astype(np.float32), 30) * np.exp(-tt / 0.8) * 5.0   # ゴォォ
+        x[o:o + L] += roar
+        # 響き（広いところで鳴ったように）
+        ir = g.standard_normal(int(0.6 * sr)).astype(np.float32) * np.exp(-np.arange(int(0.6 * sr)) / sr / 0.18) * 0.02
+        x = x + np.convolve(x, ir)[:len(x)]
+        x *= (0.8 if i < len(times) - 1 else 1.0)
+        a = int(t0 * sr) - o
         s0 = max(0, -a); a = max(0, a)
         e = min(n, a + len(x) - s0)
         out[a:e] += x[s0:s0 + e - a]
-    out = np.tanh(out / (np.abs(out).max() + 1e-6) * 2.2)   # 音を太く・大きく
+    out = np.tanh(out / (np.abs(out).max() + 1e-6) * 2.5)
     out = out / (np.abs(out).max() + 1e-6) * 0.98
     import wave
     with wave.open(path, 'wb') as w:
