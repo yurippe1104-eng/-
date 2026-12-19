@@ -18,6 +18,7 @@ REC0 = 17.9    # 録画の何秒から曲を使うか（YouTube 約0:54.9。最�
 # PVの色
 CREAM, SALMON, MUSTARD, MINT = (250, 236, 210), (245, 150, 125), (255, 205, 70), (120, 205, 190)
 GOLD = (245, 190, 50)
+DARK = (22, 8, 2)
 ORANGE, BROWN, NUMRED = (240, 140, 40), (55, 25, 10), (255, 80, 45)
 TOP, BOTTOM, SIDE = 300, 1600, 100
 
@@ -43,13 +44,13 @@ SCREENS = [
     (H2, 'kick', ('ほんま\nやで', MUSTARD)),
     (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'n'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
     (H3, 'kick', ('なんで\nやねん', SALMON)),
-    (H3 + 0.95, 'rows', [([('独学せどりで', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('利益', 'm'), ('3,000円', 'n'), ('を', 'm')], 0.4), ([('17', 'N'), ('個', 'm')], 0.9)]),
-    (H3 + 3.75, 'rows', [([('パートと同じ', 'm')], 0.0), ([('36', 'n'), ('時間', 'm'), ('なら', 'm')], 0.3), ([('2', 'N'), ('時間に', 'm'), ('1', 'N'), ('個', 'm')], 0.8), ([('見つけなあかん', 'k')], 1.4)]),
+    (H3 + 0.95, 'rows', [([('独学せどりで', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('利益', 'm'), ('3,000円', 'n'), ('を', 'm')], 0.4), ([('17個', 'Y')], 0.9)]),
+    (H3 + 3.75, 'rows', [([('36', 'n'), ('時間', 'm'), ('なら', 'm')], 0.0), ([('2', 'N'), ('時間に', 'm'), ('1', 'N'), ('個', 'm')], 0.4), ([('見つけなあかん', 'R')], 1.0)]),
     (H4, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H4 + 0.85, 'rows', [([('1日', 'm'), ('1', 'n'), ('個', 'm'), ('見つけても', 'm')], 0.0), ([('12', 'n'), ('個', 'm'), ('×', 's'), ('3,000円', 'n')], 0.4), ([('36,000円', 'N')], 0.9)]),
+    (H4 + 0.85, 'rows', [([('1日', 'm'), ('1', 'n'), ('個', 'm'), ('見つけても', 'm')], 0.0), ([('36,000円', 'N')], 0.45), ([('にしか ならへん', 'm')], 1.0)]),
     (H5, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'P')], 0.4), ([('十分', 'J')], 0.8)]),
-    (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.2), ([('ないねん', 'k')], 0.6)]),
+    (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'm')], 0.35), ([('十分', 'Z')], 0.8)]),
+    (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.2), ([('ないねん', 'R')], 0.6)]),
     (L7 + 2.0, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'R')], 0.35), ([('せんでな', 'k')], 0.7)]),
     (L7 + 4.1, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'R')], 0.35), ([('せんでええよ', 'm')], 0.7)]),
     (H6, 'kick', ('しらん', MINT)),               # 歌の「しらん」に合わせて
@@ -62,19 +63,26 @@ T_END = END_REC - REC0
 
 def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
     f = ImageFont.truetype(path, size)
+    sw = stroke + bold
+    ow = sw + max(8, size // 16)        # いちばん外の濃い縁（背景から字を浮かせる）
+    cw = sw + max(4, size // 32)        # 金色の字は、茶色の外に白っぽい縁も
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
-    b = d0.textbbox((0, 0), t, font=f, stroke_width=stroke + bold)
+    b = d0.textbbox((0, 0), t, font=f, stroke_width=ow)
     off = int(size * 0.07) if shadow else 0
     im = Image.new('RGBA', (b[2] - b[0] + 8 + off, b[3] - b[1] + 8 + off), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    if shadow:  # レトロな影（ずらした茶色）
-        d.text((4 - b[0] + off, 4 - b[1] + off), t, font=f, fill=BROWN, stroke_width=stroke + bold, stroke_fill=BROWN)
-    d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=stroke + bold, stroke_fill=sc)
+    o = (4 - b[0], 4 - b[1])
+    if shadow:  # レトロな影（ずらした濃い茶色）
+        d.text((o[0] + off, o[1] + off), t, font=f, fill=DARK, stroke_width=ow, stroke_fill=DARK)
+    d.text(o, t, font=f, fill=DARK, stroke_width=ow, stroke_fill=DARK)
+    if color == GOLD:
+        d.text(o, t, font=f, fill=CREAM, stroke_width=cw, stroke_fill=CREAM)
+    d.text(o, t, font=f, fill=color, stroke_width=sw, stroke_fill=sc)
     if bold:  # 字そのものを太く
-        d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=bold, stroke_fill=color)
+        d.text(o, t, font=f, fill=color, stroke_width=bold, stroke_fill=color)
     if color == GOLD:  # 金色：上が明るく下が濃いグラデーション
         mk = Image.new('L', im.size, 0)
-        ImageDraw.Draw(mk).text((4 - b[0], 4 - b[1]), t, font=f, fill=255, stroke_width=bold, stroke_fill=255)
+        ImageDraw.Draw(mk).text(o, t, font=f, fill=255, stroke_width=bold, stroke_fill=255)
         g = np.linspace(0, 1, im.height)[:, None, None]
         top, mid, bot = np.array([255, 245, 190]), np.array([245, 190, 50]), np.array([190, 120, 20])
         col = np.where(g < 0.5, top + (mid - top) * g * 2, mid + (bot - mid) * (g - 0.5) * 2)
