@@ -136,9 +136,9 @@ def kicker_img(t, color, kind=None, big=False, show=None, stretch=1.2):
         im = Image.new('RGBA', (max(l.width for l in ls) + 40, sum(l.height for l in ls) - 50), (0, 0, 0, 0))
         sl = [mk(x) if x else None for x in show.split('\n')] if show is not None else ls  # show＝一部だけ見せる（同じ位置）
         y = 0
-        for i, l in enumerate(ls):  # 2行目は少し右にずらして勢いを出す
+        for i, l in enumerate(ls):  # 行ごとに真ん中そろえ（やで を ほんま の真ん中に）
             if i < len(sl) and sl[i] is not None:
-                im.alpha_composite(sl[i], (i * 40, y))
+                im.alpha_composite(sl[i], ((im.width - l.width) // 2, y))
             y += l.height - 50
         sh = 0.08 if big else 0.12
         im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE,
@@ -573,3 +573,11 @@ if __name__ == '__main__':
                             '-filter_complex', f'[1:a]afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=2.2[x];[s][x]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
                             '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
             print(OUT_M)
+        # 曲なし版にも爆発の音だけ入れる
+        import tempfile, os
+        sfx = os.path.join(tempfile.gettempdir(), 'honmayade_sfx.wav')
+        make_sfx(sfx, TOTAL, CV_T if COVER else [])
+        tmp = OUT[:-4] + '_tmp.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-i', sfx, '-filter_complex', '[1:a]volume=2.2,alimiter=limit=0.95[a]',
+                        '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', str(TOTAL), tmp], check=True)
+        os.replace(tmp, OUT); print(OUT, '（爆発音入り）')
