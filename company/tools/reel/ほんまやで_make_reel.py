@@ -235,12 +235,19 @@ def band(t, size=64):
     return im
 
 
-def end_card():  # 2行で大きく：フォローして（帯）／ゆっくり考えてね
-    b = band('フォローして', 96)
-    t = line_img([('ゆっくり考えてね', 'm')])
-    im = Image.new('RGBA', (max(b.width, t.width), b.height + 40 + t.height), (0, 0, 0, 0))
+def end_card():  # 帯：どっちを選んでもええ／自分で決めるのが／大事やで
+    b = band('どっちを選んでもええ', 84)
+    g = text_img('自分', F_K, 175, GOLD, stroke=10, sc=BROWN, bold=2, track=0.04)   # 「自分」だけ金色
+    r = text_img('で決めるのが', *STYLE['m'])
+    t1 = Image.new('RGBA', (g.width + r.width - 30, max(g.height, r.height)), (0, 0, 0, 0))
+    t1.alpha_composite(r, (g.width - 30, t1.height - r.height)); t1.alpha_composite(g, (0, t1.height - g.height))
+    if t1.width > W - 140:
+        k = (W - 140) / t1.width; t1 = t1.resize((W - 140, int(t1.height * k)), Image.LANCZOS)
+    t2 = text_img('大事やで', F_K, 160, CREAM, stroke=7, bold=0)  # 「事」がつぶれないよう線を細く
+    im = Image.new('RGBA', (max(b.width, t1.width, t2.width), b.height + 40 + t1.height + 10 + t2.height), (0, 0, 0, 0))
     im.alpha_composite(b, ((im.width - b.width) // 2, 0))
-    im.alpha_composite(t, ((im.width - t.width) // 2, b.height + 40))
+    im.alpha_composite(t1, ((im.width - t1.width) // 2, b.height + 40))
+    im.alpha_composite(t2, ((im.width - t2.width) // 2, b.height + 40 + t1.height + 10))
     return im
 
 
