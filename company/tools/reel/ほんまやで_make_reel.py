@@ -28,7 +28,7 @@ REC_END = 51.0   # 録画のここまで使う（しらんけどの のばしの
 END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
-STYLE = {'m': (F_K, 128, CREAM), 's': (F_K, 96, CREAM), 'k': (F_K, 150, MUSTARD), 'n': (F_K, 170, NUMRED), 'N': (F_K, 260, NUMRED)}
+STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6)}
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
 H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
@@ -55,16 +55,18 @@ TOTAL = REC_END - REC0
 T_END = END_REC - REC0
 
 
-def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True):
+def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
     f = ImageFont.truetype(path, size)
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
-    b = d0.textbbox((0, 0), t, font=f, stroke_width=stroke)
+    b = d0.textbbox((0, 0), t, font=f, stroke_width=stroke + bold)
     off = int(size * 0.07) if shadow else 0
     im = Image.new('RGBA', (b[2] - b[0] + 8 + off, b[3] - b[1] + 8 + off), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if shadow:  # レトロな影（ずらした茶色）
-        d.text((4 - b[0] + off, 4 - b[1] + off), t, font=f, fill=BROWN, stroke_width=stroke, stroke_fill=BROWN)
-    d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=stroke, stroke_fill=sc)
+        d.text((4 - b[0] + off, 4 - b[1] + off), t, font=f, fill=BROWN, stroke_width=stroke + bold, stroke_fill=BROWN)
+    d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=stroke + bold, stroke_fill=sc)
+    if bold:  # 字そのものを太く
+        d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=bold, stroke_fill=color)
     return im
 
 
@@ -77,7 +79,7 @@ def line_img(parts):
     x = 0
     for i in ims:
         im.alpha_composite(i, (x, h - i.height)); x += i.width + gap
-    mw = W - 2 * SIDE
+    mw = W - 2 * 70
     if im.width > mw:
         r = mw / im.width
         im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
@@ -86,18 +88,18 @@ def line_img(parts):
 
 def kicker_img(t, color, kind=None, big=False):
     if kind == 'tsukkomi':  # カクカクの字＋ななめ＝ツッコミ
-        ls = [text_img(x, F_TK, 330 if big else 230, color, stroke=22 if big else 18, sc=BROWN) for x in t.split('\n')]
-        im = Image.new('RGBA', (max(l.width for l in ls) + 60, sum(l.height for l in ls) - 30), (0, 0, 0, 0))
+        ls = [text_img(x, F_TK, 400 if big else 230, color, stroke=24 if big else 18, sc=BROWN, bold=9 if big else 0) for x in t.split('\n')]
+        im = Image.new('RGBA', (max(l.width for l in ls) + 40, sum(l.height for l in ls) - 50), (0, 0, 0, 0))
         y = 0
         for i, l in enumerate(ls):  # 2行目は少し右にずらして勢いを出す
-            im.alpha_composite(l, (i * 60, y)); y += l.height - 30
-        sh = 0.22
+            im.alpha_composite(l, (i * 40, y)); y += l.height - 50
+        sh = 0.12
         im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE,
                           (1, sh, -im.height * sh, 0, 1, 0), resample=Image.BICUBIC)
-        im = im.rotate(4, expand=True, resample=Image.BICUBIC)
+        im = im.rotate(3, expand=True, resample=Image.BICUBIC)
     else:
         im = text_img(t, F_K, 190, color, stroke=16, sc=BROWN)
-    mw = W - 2 * SIDE
+    mw = W - 2 * 50 if big else W - 2 * SIDE  # 決めゼリフは画面いっぱい
     if im.width > mw:
         r = mw / im.width
         im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
@@ -191,11 +193,19 @@ def frame(t):
     k = t - cur[0]
     if cur[1] == 'kick':  # 決めゼリフだけを特大でパーン＋ドンッ
         ki, ky = cur[2], cur[3]
-        sc = 1 + 0.9 * max(0, 1 - k / 0.18) ** 2
-        k2 = ki.resize((int(ki.width * sc), int(ki.height * sc)), Image.LANCZOS)
+        if k < 0.12:
+            sc = 2.4 - 1.5 * (k / 0.12)          # 大きく落ちてきて
+        elif k < 0.2:
+            sc = 0.9 + 0.1 * ((k - 0.12) / 0.08)  # ドンッ（少しつぶれて戻る）
+        else:
+            sc = 1.0 + 0.02 * math.sin((k - 0.2) * 12)  # 出ている間ほんの少し脈打つ
+        k2 = ki.resize((max(1, int(ki.width * sc)), max(1, int(ki.height * sc))), Image.LANCZOS)
         im.alpha_composite(k2, ((W - k2.width) // 2, ky + (ki.height - k2.height) // 2))
-        if 0.15 <= k < 0.35:
-            shake = int(20 * math.sin(k * 90) * (0.35 - k) / 0.2)
+        if 0.12 <= k < 0.3:  # 白く光る
+            fl = Image.new('RGBA', (W, H), (255, 245, 220, int(150 * (1 - (k - 0.12) / 0.18))))
+            im.alpha_composite(fl)
+        if 0.12 <= k < 0.45:
+            shake = int(30 * math.sin(k * 80) * (0.45 - k) / 0.33)
     else:
         for (li, b), y in zip(cur[2], cur[3]):
             a = k - b
