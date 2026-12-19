@@ -13,6 +13,8 @@ OUT = '/home/user/-/company/videos/ほんまやで_替え歌_パート編.mp4'
 OUT_M = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_曲入り.mp4'
 BOARD = '/home/user/-/company/videos/ほんまやで_替え歌_パート編_絵コンテ.png'
 SONG = '/home/user/-/company/data/ほんまやで/曲_画面録画_0051-0134.mp4'  # YouTube 0:51〜1:34（録画の秒数＋37＝YouTubeの秒数）
+SONG = '/home/user/-/company/data/ほんまやで/曲_画面録画2_1355.mp4'  # 2026-12-19 社長が送ってくれた新しい音源（これを使う）
+SONG_SS = 8.47   # 新しい音源で、前の録画の REC0 にあたる秒（音を合わせて確認ずみ）
 REC0 = 17.9    # 録画の何秒から曲を使うか（YouTube 約0:54.9。最初の「ほんまやで」が動画の1.7秒目に来る）
 
 # PVの色
@@ -569,7 +571,7 @@ if __name__ == '__main__':
             import tempfile, os
             sfx = os.path.join(tempfile.gettempdir(), 'honmayade_sfx.wav')
             make_sfx(sfx, TOTAL, CV_T if COVER else [])
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(REC0), '-t', str(TOTAL), '-i', SONG, '-i', sfx,
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(SONG_SS), '-t', str(TOTAL), '-i', SONG, '-i', sfx,
                             '-filter_complex', f'[1:a]volume=\'if(lt(t,2.6),1.6,if(lt(t,3.4),1.6-0.6*(t-2.6)/0.8,1))\':eval=frame,afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=1.1[x];[s][x]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
                             '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
             print(OUT_M)
