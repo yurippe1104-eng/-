@@ -30,18 +30,18 @@ END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
-         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 300, GOLD, 18, BROWN, True, 6)}
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 20, BROWN, True, 8), 'Y': (F_K, 300, GOLD, 18, BROWN, True, 7)}
 TILT = {}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
 H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
 L7 = 40.16 - REC0
 SCREENS = [
-    (0.0, 'rows', [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('パートの方が', 'm')], 0.3), ([('絶対ええ', 'Z')], 0.7)]),
+    (0.0, 'rows', [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('パートの方が', 'm')], 0.25), ([('絶対', 'Z')], 0.7), ([('ええ', 'Z')], 1.1)]),
     (H1, 'kick', ('ほんま\nやで', MUSTARD)),
     (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パートで', 'G')], 0.3), ([('1日', 'm'), ('3', 'n'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'n'), ('日', 'm')], 0.9), ([('働いたら', 'k')], 1.5)]),
     (H2, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'n'), ('時間', 'm')], 0.0), ([('54,000円', 'N')], 0.45), ([('月', 'm'), ('5万', 'n'), ('超え！', 'm')], 1.1)]),
+    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'n'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
     (H3, 'kick', ('なんで\nやねん', SALMON)),
     (H3 + 0.95, 'rows', [([('独学せどりで', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('利益', 'm'), ('3,000円', 'n'), ('を', 'm')], 0.4), ([('17', 'N'), ('個', 'm')], 0.9)]),
     (H3 + 3.75, 'rows', [([('パートと同じ', 'm')], 0.0), ([('36', 'n'), ('時間', 'm'), ('なら', 'm')], 0.3), ([('2', 'N'), ('時間に', 'm'), ('1', 'N'), ('個', 'm')], 0.8), ([('見つけなあかん', 'k')], 1.4)]),
@@ -186,7 +186,7 @@ for st, kind, c in SCREENS:
         ki = kicker_img(c[0], c[1], 'tsukkomi', big=True)
         PRE.append((st, kind, ki, (TOP + BOTTOM) // 2 - ki.height // 2))
     else:
-        imgs = [(line_img(p), b, any(k in ('P', 'G', 'Z') for _, k in p)) for p, b in c]
+        imgs = [(line_img(p), b, (any(k in ('P', 'G', 'Z', 'Y') for _, k in p), any(k in ('Z', 'Y') for _, k in p))) for p, b in c]
         gap = 36
         hh = sum(i.height for i, _, _ in imgs) + gap * (len(imgs) - 1)
         y = TOP + ((BOTTOM - TOP) - hh) // 2
@@ -247,10 +247,13 @@ def frame(t):
             a = k - b
             if a < 0:
                 continue
-            sc = 1 + 0.5 * max(0, 1 - a / 0.2) ** 2  # ボーン
+            boom = sp[1]
+            sc = 1 + (1.4 if boom else 0.5) * max(0, 1 - a / (0.15 if boom else 0.2)) ** 2  # ボーン（絶対・ええは強め）
             l2 = li.resize((int(li.width * sc), int(li.height * sc)), Image.LANCZOS)
             im.alpha_composite(l2, ((W - l2.width) // 2, y + (li.height - l2.height) // 2))
-            if sp:  # キラキラ
+            if boom and 0.15 <= a < 0.4:
+                shake = int(22 * math.sin(a * 80) * (0.4 - a) / 0.25)
+            if sp[0]:  # キラキラ
                 sparkle(im, (W - li.width) // 2, y, li.width, li.height, t)
     if shake:
         im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1, shake))
