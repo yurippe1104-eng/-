@@ -299,7 +299,7 @@ _sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 ImageDraw.Draw(_sh).rounded_rectangle((40, CY1 - 40, W - 40, CY3 + CV3F.height - 60), radius=200, fill=(25, 8, 0, 175))
 TEXT_SHADE = _sh.filter(ImageFilter.GaussianBlur(60))
 CV_T = (0.05, 0.42, 0.8)   # せどり、→ パートに → 惨敗　それぞれ炎がバカーン
-CV_LV = (0.5, 0.7, 1.0)    # 炎の強さ（だんだん大きく）
+CV_LV = (0.3, 0.45, 0.62)    # 炎の強さ（だんだん大きく）
 CV_C = (CY1 + CV1.height // 2, CY2 + CV2.height // 2, CY3 + CV3.height // 2)
 _rr = np.random.default_rng(21)
 RAYS = [(_rr.uniform(0, 2 * math.pi), _rr.uniform(0.5, 1.0), _rr.uniform(0.004, 0.012)) for _ in range(90)]
@@ -343,7 +343,7 @@ def blast(im, cx, cy, k, big, t):
     hole = np.clip((r - (230 if big else 170)) / 220, 0, 1)        # 真ん中の穴
     fade = 1.0 if k < 0.3 else max(0.0, 1 - (k - 0.3) / 0.4)
     e = inside * (0.5 + 0.8 * front) * (0.3 + 0.7 * hole)
-    v = np.clip((n * 0.9 + e * 0.8 - 0.62) * 2.4, 0, 1) * fade   # 画面いっぱいの炎＋放射の筋
+    v = np.clip((n * 0.9 + e * 0.8 - 0.62) * 2.4, 0, 1) * fade * 0.7   # 炎の強さは少し控えめに
     rgba = np.dstack([fire_colors(v), np.clip(v * 380, 0, 255)]).astype(np.uint8)
     im.alpha_composite(Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC))
     if k < 0.16:   # 最初の白い火花（真ん中でパーッ）
@@ -368,7 +368,7 @@ def cover_frame(t):
     for st, lv in zip(CV_T, CV_LV):
         k = t - st
         if k >= 0:
-            pw = max(pw, lv + 0.6 * math.exp(-k / 0.25))
+            pw = max(pw, lv + 0.35 * math.exp(-k / 0.25))
     if pw > 0:
         im.alpha_composite(fire_layer(t, pw, CV_C[2]))
     for n, st in enumerate(CV_T):
@@ -469,16 +469,14 @@ def frame(t):
         elif k < 0.08:
             sc = 0.3 + 0.95 * (k / 0.08)          # 真ん中からボーンと飛び出して
         else:
-            sc = 1.0 + 0.25 * math.cos((k - 0.08) * 38) * math.exp(-(k - 0.08) * 9)  # ブルンブルンと揺れて止まる
+            sc = 1.0 + 0.08 * max(0.0, 1 - (k - 0.08) / 0.12)  # すっと止まる（揺らさない）
         k2 = ki.resize((max(1, int(ki.width * sc)), max(1, int(ki.height * sc))), Image.LANCZOS)
-        bx = int(9 * math.sin(t * 61) + 5 * math.sin(t * 103))   # ブルブル
-        by = int(9 * math.sin(t * 71 + 1) + 5 * math.sin(t * 89))
+        bx = by = 0   # 揺らさない（目が疲れるので）
         im.alpha_composite(k2, ((W - k2.width) // 2 + bx, ky + (ki.height - k2.height) // 2 + by))
         if cur[1] == 'kick' and 0.06 <= k < 0.24:  # 白く光る
             fl = Image.new('RGBA', (W, H), (255, 245, 220, int(150 * (1 - (k - 0.06) / 0.18))))
             im.alpha_composite(fl)
-        if 0.12 <= k < 0.45:
-            shake = int(30 * math.sin(k * 80) * (0.45 - k) / 0.33)
+        pass  # 画面のゆれもなし
     else:
         for (li, b, sp), y in zip(cur[2], cur[3]):
             a = k - b
