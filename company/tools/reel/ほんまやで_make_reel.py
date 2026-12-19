@@ -31,7 +31,8 @@ END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
-         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 10, BROWN, True, 2), 'Y': (F_K, 300, GOLD, 10, BROWN, True, 2), 'W': (F_K, 210, (255, 255, 255), 16, BROWN, True, 5)}
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 10, BROWN, True, 2), 'Y': (F_K, 300, GOLD, 10, BROWN, True, 2), 'W': (F_K, 210, (255, 255, 255), 16, BROWN, True, 5), 'A': (F_K, 330, GOLD, 10, BROWN, True, 2, -0.04)}
+STRETCH = {'A': 1.35}   # 縦にのばす（54,000円：縦長＋ぎゅっと）
 TILT = {}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
@@ -43,7 +44,7 @@ SCREENS = [
     (H1, 'kick', ('ほんま\nやで', MUSTARD)),
     (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パート', 'G'), ('で', 'm')], 0.3), ([('1日', 'm'), ('3', 'N'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'N'), ('日', 'm')], 0.9), ([('働いたら', 'm')], 1.5)]),
     (H2, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'N'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
+    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'N'), ('時間', 'm')], 0.0), ([('54,000円', 'A')], 0.5)]),
     (H3, 'kick', ('なんで\nやねん', SALMON)),
     (H3 + 0.95, 'rows', [([('独学せどりで', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('利益', 'm'), ('3,000円', 'n'), ('を', 'm')], 0.4), ([('17個', 'Y')], 0.9)]),
     (H3 + 3.75, 'rows', [([('36', 'n'), ('時間', 'm'), ('なら', 'm')], 0.0), ([('2', 'N'), ('時間に', 'm'), ('1', 'N'), ('個', 'm')], 0.4), ([('見つけなあかん', 'R')], 1.0)]),
@@ -111,6 +112,8 @@ def line_img(parts):
         i = text_img(t, *STYLE[k])
         if k in TILT:
             i = i.rotate(TILT[k], expand=True, resample=Image.BICUBIC)
+        if k in STRETCH:
+            i = i.resize((i.width, int(i.height * STRETCH[k])), Image.LANCZOS)
         ims.append(i)
     gap = 10
     w = sum(i.width for i in ims) + gap * (len(ims) - 1)
@@ -119,7 +122,7 @@ def line_img(parts):
     x = 0
     for i in ims:
         im.alpha_composite(i, (x, h - i.height)); x += i.width + gap
-    mw = W - 2 * 70
+    mw = W - (70 if any(k in STRETCH for _, k in parts) else 2 * 70)
     if im.width > mw:
         r = mw / im.width
         im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
@@ -214,7 +217,7 @@ for st, kind, c in SCREENS:
         ki = kicker_img(c[0], c[1], 'tsukkomi', big=True, show=c[2] if len(c) > 2 else None)
         PRE.append((st, kind if len(c) < 4 else c[3], ki, (TOP + BOTTOM) // 2 - ki.height // 2))
     else:
-        imgs = [(line_img(p), b, (any(k in ('P', 'G', 'Z', 'Y') for _, k in p), any(k in ('Z', 'Y') for _, k in p))) for p, b in c]
+        imgs = [(line_img(p), b, (any(k in ('P', 'G', 'Z', 'Y', 'A') for _, k in p), any(k in ('Z', 'Y', 'A') for _, k in p))) for p, b in c]
         gap = 36
         hh = sum(i.height for i, _, _ in imgs) + gap * (len(imgs) - 1)
         y = TOP + ((BOTTOM - TOP) - hh) // 2
@@ -274,8 +277,8 @@ def _fit(i, mw=W - 60):
         r = mw / i.width
         i = i.resize((int(i.width * r), int(i.height * r)), Image.LANCZOS)
     return i
-CV1 = line_img([('せどり', 'W')]); CV1 = CV1.resize((int(CV1.width * 0.8), int(CV1.height * 0.8)), Image.LANCZOS)
-CV2 = _fit(line_img([('パートに', 'Z')])); CV2 = CV2.resize((int(CV2.width * 0.78), int(CV2.height * 0.78)), Image.LANCZOS)
+CV1 = line_img([('せどり', 'W')]); CV1 = CV1.resize((int(CV1.width * 0.96), int(CV1.height * 0.96)), Image.LANCZOS)
+CV2 = _fit(line_img([('パートに', 'Z')])); CV2 = CV2.resize((int(CV2.width * 0.94), int(CV2.height * 0.94)), Image.LANCZOS)
 def _sanpai():   # 惨敗：カクカクの字。1文字ずつ離して、線を細めにして字がつぶれないように
     cs = [text_img(c, F_TK, 420, NUMRED, stroke=14, sc=BROWN, bold=2) for c in '惨敗']
     gap = 30
