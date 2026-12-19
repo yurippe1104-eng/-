@@ -243,7 +243,148 @@ def end_card():  # 2行で大きく：フォローして（帯）／ゆっくり
 END_BAND = end_card()
 
 
+# ---------- 最初の画面：「せどり、パートに惨敗」＋炎のバコーン ----------
+COVER = True
+FW, FH = 270, 480   # 炎は小さく計算して大きくのばす
+_rng = np.random.default_rng(11)
+def _oct(sh, sw):
+    a = _rng.random((sh, sw)).astype(np.float32)
+    return np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((FW, FH * 4), Image.BICUBIC), np.float32) / 255
+FIRE_TEX = 0.5 * _oct(FH * 4 // 60, FW // 22) + 0.3 * _oct(FH * 4 // 24, FW // 9) + 0.2 * _oct(FH * 4 // 9, FW // 4)  # 縦長のゆらぎ＝炎の舌
+_fy, _fx = np.mgrid[0:FH, 0:FW].astype(np.float32)
+FIRE_STOPS = np.array([[0, 0, 0], [140, 12, 0], [225, 60, 0], [255, 130, 15], [255, 190, 50], [255, 235, 140]], np.float32)
+
+def fire_layer(t, power, cy):
+    off = int((FH * 3) - (t * 260) % (FH * 3))          # 下から上へ流れる
+    n = FIRE_TEX[off:off + FH]
+    n = np.roll(n, int(6 * math.sin(t * 3)), axis=1)
+    bottom = np.clip((_fy / FH - 0.05) / 0.7, 0, 1) ** 0.9           # 下ほど強い
+    side = np.clip(np.abs(_fx / FW - 0.5) * 2 - 0.55, 0, 1) * 1.6   # 左右のふちも燃える
+    ring = np.exp(-(((_fx - FW / 2) / (FW * 0.55)) ** 2 + ((_fy - cy * FH / H) / (FH * 0.22)) ** 2))  # 惨敗のまわり
+    mask = np.clip(bottom * 0.85 + ring * 0.8 + side, 0, 1.0) * power
+    thr = 1 - 0.8 * mask
+    v = np.clip((n - thr) / 0.32, 0, 1) ** 1.3
+    col = fire_colors(v)
+    rgba = np.dstack([col, np.clip(v * 420, 0, 255)]).astype(np.uint8)
+    return Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC)
+
+def _fit(i, mw=W - 60):
+    if i.width > mw:
+        r = mw / i.width
+        i = i.resize((int(i.width * r), int(i.height * r)), Image.LANCZOS)
+    return i
+CV1 = _fit(line_img([('せどり、', 'k')]))
+CV2 = _fit(line_img([('パートに', 'Z')]))
+CV3 = _fit(kicker_img('惨敗', NUMRED, 'tsukkomi', big=True))
+_p = Image.new('RGBA', (CV3.width + 160, CV3.height + 160), (0, 0, 0, 0)); _p.alpha_composite(CV3, (80, 80)); CV3 = _p  # 光がはみ出せるよう余白
+_a3 = CV3.getchannel('A').point(lambda v: 255 if v > 40 else 0)
+_rim = Image.new('RGBA', CV3.size, (255, 250, 235, 255)); _rim.putalpha(_a3.filter(ImageFilter.MaxFilter(31)))
+_glw = Image.new('RGBA', CV3.size, (255, 120, 20, 255)); _glw.putalpha(_a3.filter(ImageFilter.MaxFilter(41)).filter(ImageFilter.GaussianBlur(40)))
+CV3F = Image.new('RGBA', CV3.size, (0, 0, 0, 0)); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_rim); CV3F.alpha_composite(CV3)
+_hh = CV1.height + CV2.height + CV3.height - 120
+CY1 = (H - _hh) // 2; CY2 = CY1 + CV1.height + 20; CY3 = CY2 + CV2.height + 20 - 80
+CV_T = (0.05, 0.42, 0.8)   # せどり、→ パートに → 惨敗　それぞれ炎がバカーン
+CV_LV = (0.5, 0.7, 1.0)    # 炎の強さ（だんだん大きく）
+CV_C = (CY1 + CV1.height // 2, CY2 + CV2.height // 2, CY3 + CV3.height // 2)
+_rr = np.random.default_rng(21)
+RAYS = [(_rr.uniform(0, 2 * math.pi), _rr.uniform(0.5, 1.0), _rr.uniform(0.004, 0.012)) for _ in range(90)]
+
+
+def fire_colors(v):
+    idx = np.clip(v, 0, 1) * (len(FIRE_STOPS) - 1)
+    i0 = np.floor(idx).astype(int); i1 = np.minimum(i0 + 1, len(FIRE_STOPS) - 1); fr = (idx - i0)[..., None]
+    return FIRE_STOPS[i0] * (1 - fr) + FIRE_STOPS[i1] * fr
+
+
+def blast(im, cx, cy, k, big, t):
+    """バカーン：炎の火の玉がボワッと広がる＋光の線がパーッと飛ぶ（すぐ消える）"""
+    if k < 0 or k > 0.4:
+        return
+    R = (720 if big else 560) * (0.35 + 0.65 * (1 - (1 - min(k / 0.22, 1)) ** 3))
+    fade = max(0.0, 1 - k / 0.4)
+    sx, sy = FW / W, FH / H
+    dd = np.sqrt(((_fx - cx * sx) / (R * sx)) ** 2 + ((_fy - cy * sy) / (R * sy * 1.15)) ** 2)
+    off = int((FH * 2) - (t * 400) % (FH * 2))
+    n = FIRE_TEX[off:off + FH]
+    v = np.clip((1 - dd) * 2.4 - (1 - n) * 0.7, 0, 1) * fade
+    rgba = np.dstack([fire_colors(v), np.clip(v * 400, 0, 255)]).astype(np.uint8)
+    im.alpha_composite(Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC))
+    if k < 0.25:   # 光の線
+        lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        f2 = 1 - k / 0.25
+        for a, ln, w in RAYS:
+            r0, r1 = R * 0.4, R * (1.0 + 1.6 * ln)
+            d.polygon([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a - w), cy + r1 * math.sin(a - w)),
+                       (cx + r1 * math.cos(a + w), cy + r1 * math.sin(a + w))], fill=(255, 245, 200, int(200 * f2)))
+        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3)))
+
+
+def cover_frame(t):
+    im = background(t)
+    shake = 0
+    pw = 0.0   # 炎の強さ：バカーンのたびに一気に燃え上がって、少し落ち着く
+    for st, lv in zip(CV_T, CV_LV):
+        k = t - st
+        if k >= 0:
+            pw = max(pw, lv + 0.35 * math.exp(-k / 0.18))
+    if pw > 0:
+        im.alpha_composite(fire_layer(t, pw, CV_C[2]))
+    for n, st in enumerate(CV_T):
+        blast(im, W // 2, CV_C[n], t - st, n == 2, t)
+    imgs = (CV1, CV2, CV3F)
+    ys = (CY1, CY2, CY3)
+    for n, (img, st, y0) in enumerate(zip(imgs, CV_T, ys)):
+        a = t - st
+        if a < 0:
+            continue
+        if a < 0.08:
+            sc = (2.0 if n < 2 else 2.6) - (1.0 if n < 2 else 1.75) * a / 0.08
+        else:
+            sc = 1.0 + 0.15 * math.cos((a - 0.08) * 34) * math.exp(-(a - 0.08) * 8)
+        l2 = img.resize((int(img.width * sc), int(img.height * sc)), Image.LANCZOS)
+        im.alpha_composite(l2, ((W - l2.width) // 2, y0 + (img.height - l2.height) // 2))
+        if n == 1:
+            sparkle(im, (W - img.width) // 2, y0, img.width, img.height, t)
+    for n, st in enumerate(CV_T):   # 火の玉と光は字の上にかぶせる（すぐ消える）
+        k = t - st
+        if 0 <= k < 0.15:
+            fl = Image.new('RGBA', (W, H), (255, 240, 200, int((110 if n < 2 else 170) * (1 - k / 0.15))))
+            im.alpha_composite(fl)
+        if 0 <= k < 0.4:
+            shake = int((20 if n < 2 else 36) * math.sin(k * 80) * (0.4 - k) / 0.4)
+    if shake:
+        im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1, shake))
+    return im.convert('RGB')
+
+
+def make_sfx(path, total, times, sr=44100):
+    """バカーンの音（自分で作った音。人の音源は使わない）"""
+    n = int(total * sr)
+    out = np.zeros(n, np.float32)
+    g = np.random.default_rng(3)
+    for i, t0 in enumerate(times):
+        L = int(1.6 * sr)
+        tt = np.arange(L) / sr
+        noise = g.standard_normal(L).astype(np.float32)
+        low = np.convolve(noise, np.ones(40) / 40, 'same')          # こもった爆発
+        crack = noise * np.exp(-tt / 0.03)                          # 最初のパンッ
+        rumble = low * np.exp(-tt / 0.45) * 3.0
+        boom = np.sin(2 * np.pi * (70 * tt - 18 * tt ** 2)) * np.exp(-tt / 0.35) * 0.9   # ドーン
+        x = (crack * 0.5 + rumble + boom) * (0.7 if i < len(times) - 1 else 1.0)
+        a = int(t0 * sr)
+        e = min(n, a + L)
+        out[a:e] += x[:e - a]
+    out = out / (np.abs(out).max() + 1e-6) * 0.9
+    import wave
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((out * 32767).astype(np.int16).tobytes())
+
+
 def frame(t):
+    if COVER and t < H1:
+        return cover_frame(t)
     im = background(t)
     shake = 0
     if t >= T_END:
@@ -314,7 +455,10 @@ if __name__ == '__main__':
             p.stdin.write(frame(i / FPS).tobytes())
         p.stdin.close(); p.wait(); print(OUT)
         if SONG:
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(REC0), '-t', str(TOTAL), '-i', SONG,
-                            '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', f'afade=t=out:st={TOTAL - 0.8}:d=0.8',
-                            '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
+            import tempfile, os
+            sfx = os.path.join(tempfile.gettempdir(), 'honmayade_sfx.wav')
+            make_sfx(sfx, TOTAL, CV_T if COVER else [])
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(REC0), '-t', str(TOTAL), '-i', SONG, '-i', sfx,
+                            '-filter_complex', f'[1:a]afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=1.1[x];[s][x]amix=inputs=2:normalize=0:duration=first[a]',
+                            '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
             print(OUT_M)
