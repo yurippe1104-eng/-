@@ -299,7 +299,7 @@ _sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 ImageDraw.Draw(_sh).rounded_rectangle((40, CY1 - 40, W - 40, CY3 + CV3F.height - 60), radius=200, fill=(25, 8, 0, 175))
 TEXT_SHADE = _sh.filter(ImageFilter.GaussianBlur(60))
 CV_T = (0.05, 0.42, 0.8)   # せどり、→ パートに → 惨敗　それぞれ炎がバカーン
-CV_LV = (0.3, 0.45, 0.62)    # 炎の強さ（だんだん大きく）
+CV_LV = (0.55, 0.7, 0.9)    # 炎の強さ（だんだん大きく）
 CV_C = (CY1 + CV1.height // 2, CY2 + CV2.height // 2, CY3 + CV3.height // 2)
 _rr = np.random.default_rng(21)
 RAYS = [(_rr.uniform(0, 2 * math.pi), _rr.uniform(0.5, 1.0), _rr.uniform(0.004, 0.012)) for _ in range(90)]
@@ -325,54 +325,80 @@ _rr2 = np.random.default_rng(31)
 SPARK = [(_rr2.uniform(0, 2 * math.pi), _rr2.uniform(0.3, 1.0)) for _ in range(160)]
 
 
+# ---- CapCutの炎みたいな爆発：①真ん中から炎の輪（ドーナツ）がバッと広がる ②画面いっぱいの炎 ③すけながら消える ----
+BW, BH = 540, 960
+_by, _bx = np.mgrid[0:BH, 0:BW].astype(np.float32)
+
+
+def _noise(h, w, cells_h, cells_w, seed):
+    g = np.random.default_rng(seed)
+    a = g.random((max(2, cells_h), max(2, cells_w))).astype(np.float32)
+    return np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+
+
+def _wispy(w=360, h=640 * 3):
+    """ゆらゆらした炎のもよう（ゆがませたノイズ）"""
+    n = 0.5 * _noise(h, w, h // 70, w // 40, 1) + 0.3 * _noise(h, w, h // 28, w // 16, 2) + 0.2 * _noise(h, w, h // 10, w // 6, 3)
+    wx = _noise(h, w, h // 120, w // 60, 4) - 0.5
+    wy = _noise(h, w, h // 120, w // 60, 5) - 0.5
+    yy, xx = np.mgrid[0:h, 0:w]
+    yi = np.clip(yy + (wy * 160).astype(int), 0, h - 1)
+    xi = np.clip(xx + (wx * 90).astype(int), 0, w - 1)
+    n = n[yi, xi]
+    return np.clip((n - 0.3) / 0.45, 0, 1).astype(np.float32)
+WISPY = _wispy()
+
+
+def fire_screen(t, power):
+    """画面いっぱいの炎（色の重ね方は「スクリーン」＝下の字がすけて見える）。0〜1の色の配列を返す"""
+    h = WISPY.shape[0] // 3
+    off = int((h * 2) - (t * 520) % (h * 2))
+    n = WISPY[off:off + h]
+    v = np.clip(n * (0.6 + 0.8 * power) - (1 - power) * 0.7, 0, 1)
+    col = fire_colors(np.clip(v * 0.9, 0, 0.92)) / 255 * np.clip(v * 1.6, 0, 1)[..., None]
+    return np.asarray(Image.fromarray((col * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+
+
+def screen_blend(im, f):
+    base = np.asarray(im.convert('RGB'), np.float32) / 255
+    out = 1 - (1 - base) * (1 - f)
+    return Image.fromarray((out * 255).astype(np.uint8)).convert('RGBA')
+
+
 def blast(im, cx, cy, k, big, t):
-    """真ん中からババーン：白い火花がはじけて、炎の輪が外へ一気に広がる（真ん中は少し暗く＝字が見える）"""
-    if k < 0 or k > 0.7:
-        return
-    sx, sy = FW / W, FH / H
-    dx, dy = (_fx - cx * sx) / sx, (_fy - cy * sy) / sy          # 本当の画素の距離
+    """①炎の輪（ドーナツ）：真ん中に小さな暗い穴、まわりは明るい黄色〜オレンジ、外へ一気に広がる"""
+    if k < 0 or k > 0.38:
+        return im
+    sx, sy = BW / W, BH / H
+    dx, dy = (_bx - cx * sx) / sx, (_by - cy * sy) / sy
     r = np.sqrt(dx * dx + dy * dy)
     ang = (np.arctan2(dy, dx) + math.pi) / (2 * math.pi)
     na, nr = PNOISE.shape
-    ai = (ang * na).astype(int) % na
-    ri = ((r * 0.5 - k * 1200) % nr).astype(int)                  # 外へ流れる
-    n = PNOISE[ai, ri]
-    R = (1500 if big else 1150) * (1 - (1 - min(k / 0.25, 1)) ** 2.5) + 60
-    inside = 1 / (1 + np.exp((r - R) / 45))
-    front = np.exp(-((r - R) / 160) ** 2)
-    hole = np.clip((r - (230 if big else 170)) / 220, 0, 1)        # 真ん中の穴
-    fade = 1.0 if k < 0.3 else max(0.0, 1 - (k - 0.3) / 0.4)
-    e = inside * (0.5 + 0.8 * front) * (0.3 + 0.7 * hole)
-    v = np.clip((n * 0.9 + e * 0.8 - 0.62) * 2.4, 0, 1) * fade * 0.7   # 炎の強さは少し控えめに
-    rgba = np.dstack([fire_colors(v), np.clip(v * 380, 0, 255)]).astype(np.uint8)
-    im.alpha_composite(Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC))
-    if k < 0.16:   # 最初の白い火花（真ん中でパーッ）
-        lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-        d = ImageDraw.Draw(lay)
-        f2 = 1 - k / 0.16
-        L = 200 + 900 * min(k / 0.1, 1)
-        for a, ln in SPARK:
-            r1 = L * ln
-            d.line([(cx + 30 * math.cos(a), cy + 30 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))],
-                   fill=(255, 250, 225, int(255 * f2)), width=5)
-        rc = 120 + 900 * k
-        d.ellipse((cx - rc, cy - rc, cx + rc, cy + rc), fill=(255, 250, 230, int(255 * f2 ** 2)))
-        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(10)))
-        im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(2)))
+    n = PNOISE[(ang * na).astype(int) % na, ((r * 0.6 - k * 1500) % nr).astype(int)]
+    R = (2100 if big else 1700) * min(1.0, (k / 0.22)) ** 0.7 + 80
+    edge = R * (1 + 0.18 * (n - 0.5))                        # ふちがギザギザに燃える
+    inside = 1 / (1 + np.exp((r - edge) / 30))
+    hole = np.clip((r - (45 + 120 * k)) / 90, 0, 1)            # 真ん中の小さい穴
+    bright = 0.55 + 0.45 * np.clip(1 - r / (R + 1), 0, 1)       # 真ん中ほど明るい黄色
+    fade = 1.0 if k < 0.2 else max(0.0, 1 - (k - 0.2) / 0.18)
+    v = np.clip((0.35 + 0.75 * n) * inside * hole * bright * 1.35, 0, 1) * fade
+    col = fire_colors(np.clip(v, 0, 0.97)) / 255 * np.clip(v * 1.5, 0, 1)[..., None]
+    f = np.asarray(Image.fromarray((col * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    return screen_blend(im, f)
 
 
 def cover_frame(t):
     im = background(t)
     shake = 0
-    pw = 0.0   # 炎の強さ：バカーンのたびに一気に燃え上がって、少し落ち着く
-    for st, lv in zip(CV_T, CV_LV):
+    pw = 0.0   # ②画面いっぱいの炎：輪が広がりきったら燃えて、③すけながら消えていく
+    for n, (st, lv) in enumerate(zip(CV_T, CV_LV)):
         k = t - st
-        if k >= 0:
-            pw = max(pw, lv + 0.35 * math.exp(-k / 0.25))
-    if pw > 0:
-        im.alpha_composite(fire_layer(t, pw, CV_C[2]))
+        if k >= 0.12:
+            pw = max(pw, lv * min(1.0, (k - 0.12) / 0.1) * math.exp(-max(0.0, k - 0.25) / (0.35 if n < 2 else 0.6)))
+    if pw > 0.02:
+        im = screen_blend(im, fire_screen(t, pw))
     for n, st in enumerate(CV_T):
-        blast(im, W // 2, CV_C[n], t - st, n == 2, t)
+        im = blast(im, W // 2, CV_C[n], t - st, n == 2, t)
     if t >= CV_T[0]:   # 字のうしろを暗くして、炎の上でも読みやすく
         im.alpha_composite(TEXT_SHADE)
     imgs = (CV1, CV2, CV3F)
@@ -391,9 +417,8 @@ def cover_frame(t):
             sparkle(im, (W - img.width) // 2, y0, img.width, img.height, t)
     for n, st in enumerate(CV_T):   # 爆発の最初の一瞬は字の上にもボワッとかぶせる
         k = t - st
-        if 0 <= k < 0.12:
-            top = im.copy(); blast(top, W // 2, CV_C[n], k, n == 2, t)
-            im = Image.blend(im, top, 0.85 * (1 - k / 0.12))
+        if 0 <= k < 0.07:   # 輪が字の上もバッと通りすぎる
+            im = blast(im, W // 2, CV_C[n], k, n == 2, t)
         if 0 <= k < 0.15:
             fl = Image.new('RGBA', (W, H), (255, 240, 200, int((110 if n < 2 else 170) * (1 - k / 0.15))))
             im.alpha_composite(fl)
