@@ -37,12 +37,13 @@ TILT = {}  # カクッと傾ける
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
 H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
 L7 = 40.16 - REC0
+A1, A2 = 43.54 - REC0, 44.60 - REC0   # 歌で「愛してる」を歌う2回（録画の秒数から）
 SCREENS = [
     (0.0, 'rows', [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('パートの方が', 'm')], 0.25), ([('絶対', 'Z')], 0.7), ([('ええ', 'Z')], 1.1)]),
     (H1, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パートで', 'm')], 0.3), ([('1日', 'm'), ('3', 'n'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'n'), ('日', 'm')], 0.9), ([('働いたら', 'm')], 1.5)]),
+    (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パート', 'G'), ('で', 'm')], 0.3), ([('1日', 'm'), ('3', 'N'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'N'), ('日', 'm')], 0.9), ([('働いたら', 'm')], 1.5)]),
     (H2, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'n'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
+    (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'N'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
     (H3, 'kick', ('なんで\nやねん', SALMON)),
     (H3 + 0.95, 'rows', [([('独学せどりで', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('利益', 'm'), ('3,000円', 'n'), ('を', 'm')], 0.4), ([('17個', 'Y')], 0.9)]),
     (H3 + 3.75, 'rows', [([('36', 'n'), ('時間', 'm'), ('なら', 'm')], 0.0), ([('2', 'N'), ('時間に', 'm'), ('1', 'N'), ('個', 'm')], 0.4), ([('見つけなあかん', 'R')], 1.0)]),
@@ -51,8 +52,8 @@ SCREENS = [
     (H5, 'kick', ('ほんま\nやで', MUSTARD)),
     (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'm')], 0.35), ([('十分', 'Z')], 0.8)]),
     (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.2), ([('ないねん', 'R')], 0.6)]),
-    (L7 + 2.0, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'R')], 0.35), ([('せんでな', 'k')], 0.7)]),
-    (L7 + 4.1, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'R')], 0.35), ([('せんでええよ', 'm')], 0.7)]),
+    (A1 - 1.64, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'R')], 0.3), ([('せんでな', 'k')], 0.6)]),
+    (A1, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'R')], A2 - A1), ([('せんでええよ', 'm')], 45.46 - 43.54)]),   # 歌の「愛してる」2回に合わせる
     (H6, 'kick', ('しらんぷり\nせえへんで', MINT, 'しらん')),               # 歌の「しらん」に合わせて
     (H6 + 0.55, 'kick', ('しらんぷり\nせえへんで', MINT, None, 'kick2')),  # 「けど」のところで ひっくり返す
 ]
@@ -273,14 +274,24 @@ def _fit(i, mw=W - 60):
         r = mw / i.width
         i = i.resize((int(i.width * r), int(i.height * r)), Image.LANCZOS)
     return i
-CV1 = _fit(line_img([('せどり', 'W')]))
-CV2 = _fit(line_img([('パートに', 'Z')]))
-CV3 = kicker_img('惨敗', NUMRED, 'tsukkomi', big=True, stretch=1.0)
-CV3 = CV3.resize((900, int(CV3.height * 900 / CV3.width)), Image.LANCZOS)   # 真ん中に、大きすぎない大きさ
+CV1 = line_img([('せどり', 'W')]); CV1 = CV1.resize((int(CV1.width * 0.8), int(CV1.height * 0.8)), Image.LANCZOS)
+CV2 = _fit(line_img([('パートに', 'Z')])); CV2 = CV2.resize((int(CV2.width * 0.78), int(CV2.height * 0.78)), Image.LANCZOS)
+def _sanpai():   # 惨敗：カクカクの字。1文字ずつ離して、線を細めにして字がつぶれないように
+    cs = [text_img(c, F_TK, 420, NUMRED, stroke=14, sc=BROWN, bold=2) for c in '惨敗']
+    gap = 30
+    im = Image.new('RGBA', (sum(c.width for c in cs) + gap, max(c.height for c in cs)), (0, 0, 0, 0))
+    x = 0
+    for c in cs:
+        im.alpha_composite(c, (x, 0)); x += c.width + gap
+    sh = 0.08
+    im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE, (1, sh, -im.height * sh, 0, 1, 0), resample=Image.BICUBIC)
+    im = im.rotate(2, expand=True, resample=Image.BICUBIC)
+    return im.resize((900, int(im.height * 900 / im.width)), Image.LANCZOS)
+CV3 = _sanpai()
 _p = Image.new('RGBA', (CV3.width + 160, CV3.height + 160), (0, 0, 0, 0)); _p.alpha_composite(CV3, (80, 80)); CV3 = _p  # 光がはみ出せるよう余白
 _a3 = CV3.getchannel('A').point(lambda v: 255 if v > 40 else 0)
-_rim = Image.new('RGBA', CV3.size, (255, 250, 235, 255)); _rim.putalpha(_a3.filter(ImageFilter.MaxFilter(31)))
-_glw = Image.new('RGBA', CV3.size, (255, 120, 20, 255)); _glw.putalpha(_a3.filter(ImageFilter.MaxFilter(41)).filter(ImageFilter.GaussianBlur(40)))
+_rim = Image.new('RGBA', CV3.size, (255, 250, 235, 255)); _rim.putalpha(_a3.filter(ImageFilter.MaxFilter(17)))
+_glw = Image.new('RGBA', CV3.size, (20, 5, 0, 255)); _glw.putalpha(_a3.filter(ImageFilter.MaxFilter(41)).filter(ImageFilter.GaussianBlur(30)))
 CV3F = Image.new('RGBA', CV3.size, (0, 0, 0, 0)); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_glw); CV3F.alpha_composite(_rim); CV3F.alpha_composite(CV3)
 _hh = CV1.height + CV2.height + CV3.height - 120
 CY1 = (H - _hh) // 2; CY2 = CY1 + CV1.height + 20; CY3 = CY2 + CV2.height + 20 - 80
