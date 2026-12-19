@@ -31,7 +31,7 @@ END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
-         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 20, BROWN, True, 8), 'Y': (F_K, 300, GOLD, 18, BROWN, True, 7)}
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 10, BROWN, True, 2), 'Y': (F_K, 300, GOLD, 10, BROWN, True, 2)}
 TILT = {}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
@@ -40,7 +40,7 @@ L7 = 40.16 - REC0
 SCREENS = [
     (0.0, 'rows', [([('月', 'm'), ('5万', 'n'), ('なら', 'm')], 0.0), ([('パートの方が', 'm')], 0.25), ([('絶対', 'Z')], 0.7), ([('ええ', 'Z')], 1.1)]),
     (H1, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パートで', 'G')], 0.3), ([('1日', 'm'), ('3', 'n'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'n'), ('日', 'm')], 0.9), ([('働いたら', 'k')], 1.5)]),
+    (H1 + 0.85, 'rows', [([('時給', 'm'), ('1,500円', 'n'), ('の', 'm')], 0.0), ([('パートで', 'm')], 0.3), ([('1日', 'm'), ('3', 'n'), ('時間', 'm'), ('・', 's'), ('週', 'm'), ('3', 'n'), ('日', 'm')], 0.9), ([('働いたら', 'm')], 1.5)]),
     (H2, 'kick', ('ほんま\nやで', MUSTARD)),
     (H2 + 0.85, 'rows', [([('4週で', 'm'), ('36', 'n'), ('時間', 'm')], 0.0), ([('54,000円', 'Y')], 0.5)]),
     (H3, 'kick', ('なんで\nやねん', SALMON)),
@@ -53,8 +53,8 @@ SCREENS = [
     (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.2), ([('ないねん', 'R')], 0.6)]),
     (L7 + 2.0, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'R')], 0.35), ([('せんでな', 'k')], 0.7)]),
     (L7 + 4.1, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'R')], 0.35), ([('せんでええよ', 'm')], 0.7)]),
-    (H6, 'kick', ('しらん', MINT)),               # 歌の「しらん」に合わせて
-    (H6 + 0.55, 'kick', ('しらんぷり\nせえへんで', MINT)),  # 「けど」のところで ひっくり返す
+    (H6, 'kick', ('しらんぷり\nせえへんで', MINT, 'しらん')),               # 歌の「しらん」に合わせて
+    (H6 + 0.55, 'kick', ('しらんぷり\nせえへんで', MINT, None, 'kick2')),  # 「けど」のところで ひっくり返す
 ]
 T0 = REC0
 TOTAL = REC_END - REC0
@@ -64,25 +64,38 @@ T_END = END_REC - REC0
 def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
     f = ImageFont.truetype(path, size)
     sw = stroke + bold
-    ow = sw + max(8, size // 16)        # いちばん外の濃い縁（背景から字を浮かせる）
-    cw = sw + max(4, size // 32)        # 金色の字は、茶色の外に白っぽい縁も
+    ow = sw + max(8, size // 22)        # いちばん外の濃い縁（背景から字を浮かせる）
+    cw = sw + max(4, size // 45)        # 金色の字は、茶色の外に白っぽい縁も
+    sp = int(size * 0.10) if color == GOLD else 0   # 金色は字と字のあいだを少しあける
+    xs, x = [], 0
+    for ch in t:
+        xs.append(x); x += f.getlength(ch) + sp
     d0 = ImageDraw.Draw(Image.new('RGB', (1, 1)))
     b = d0.textbbox((0, 0), t, font=f, stroke_width=ow)
     off = int(size * 0.07) if shadow else 0
-    im = Image.new('RGBA', (b[2] - b[0] + 8 + off, b[3] - b[1] + 8 + off), (0, 0, 0, 0))
+    wid = int(x - sp) + 2 * ow + 8 + off
+    im = Image.new('RGBA', (wid, b[3] - b[1] + 8 + off), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    o = (4 - b[0], 4 - b[1])
+    oy = 4 - b[1]
+    ox = 4 + ow
+
+    def each(dx, dy, fill, w, sfill, dr=d):
+        if sp:
+            for ch, cx in zip(t, xs):
+                dr.text((ox + cx + dx, oy + dy), ch, font=f, fill=fill, stroke_width=w, stroke_fill=sfill)
+        else:
+            dr.text((ox + dx, oy + dy), t, font=f, fill=fill, stroke_width=w, stroke_fill=sfill)
     if shadow:  # レトロな影（ずらした濃い茶色）
-        d.text((o[0] + off, o[1] + off), t, font=f, fill=DARK, stroke_width=ow, stroke_fill=DARK)
-    d.text(o, t, font=f, fill=DARK, stroke_width=ow, stroke_fill=DARK)
+        each(off, off, DARK, ow, DARK)
+    each(0, 0, DARK, ow, DARK)
     if color == GOLD:
-        d.text(o, t, font=f, fill=CREAM, stroke_width=cw, stroke_fill=CREAM)
-    d.text(o, t, font=f, fill=color, stroke_width=sw, stroke_fill=sc)
+        each(0, 0, CREAM, cw, CREAM)
+    each(0, 0, color, sw, sc)
     if bold:  # 字そのものを太く
-        d.text(o, t, font=f, fill=color, stroke_width=bold, stroke_fill=color)
+        each(0, 0, color, bold, color)
     if color == GOLD:  # 金色：上が明るく下が濃いグラデーション
         mk = Image.new('L', im.size, 0)
-        ImageDraw.Draw(mk).text(o, t, font=f, fill=255, stroke_width=bold, stroke_fill=255)
+        each(0, 0, 255, bold, 255, ImageDraw.Draw(mk))
         g = np.linspace(0, 1, im.height)[:, None, None]
         top, mid, bot = np.array([255, 245, 190]), np.array([245, 190, 50]), np.array([190, 120, 20])
         col = np.where(g < 0.5, top + (mid - top) * g * 2, mid + (bot - mid) * (g - 0.5) * 2)
@@ -112,13 +125,17 @@ def line_img(parts):
     return im
 
 
-def kicker_img(t, color, kind=None, big=False):
+def kicker_img(t, color, kind=None, big=False, show=None):
     if kind == 'tsukkomi':  # カクカクの字＋ななめ＝ツッコミ
-        ls = [text_img(x, F_TK, 400 if big else 230, color, stroke=24 if big else 18, sc=BROWN, bold=9 if big else 0) for x in t.split('\n')]
+        mk = lambda x: text_img(x, F_TK, 400 if big else 230, color, stroke=24 if big else 18, sc=BROWN, bold=9 if big else 0)
+        ls = [mk(x) for x in t.split('\n')]
         im = Image.new('RGBA', (max(l.width for l in ls) + 40, sum(l.height for l in ls) - 50), (0, 0, 0, 0))
+        sl = [mk(x) if x else None for x in show.split('\n')] if show is not None else ls  # show＝一部だけ見せる（同じ位置）
         y = 0
         for i, l in enumerate(ls):  # 2行目は少し右にずらして勢いを出す
-            im.alpha_composite(l, (i * 40, y)); y += l.height - 50
+            if i < len(sl) and sl[i] is not None:
+                im.alpha_composite(sl[i], (i * 40, y))
+            y += l.height - 50
         sh = 0.12
         im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE,
                           (1, sh, -im.height * sh, 0, 1, 0), resample=Image.BICUBIC)
@@ -191,8 +208,8 @@ def sparkle(im, x0, y0, w, h, t):
 PRE = []
 for st, kind, c in SCREENS:
     if kind == 'kick':
-        ki = kicker_img(c[0], c[1], 'tsukkomi', big=True)
-        PRE.append((st, kind, ki, (TOP + BOTTOM) // 2 - ki.height // 2))
+        ki = kicker_img(c[0], c[1], 'tsukkomi', big=True, show=c[2] if len(c) > 2 else None)
+        PRE.append((st, kind if len(c) < 4 else c[3], ki, (TOP + BOTTOM) // 2 - ki.height // 2))
     else:
         imgs = [(line_img(p), b, (any(k in ('P', 'G', 'Z', 'Y') for _, k in p), any(k in ('Z', 'Y') for _, k in p))) for p, b in c]
         gap = 36
@@ -235,17 +252,21 @@ def frame(t):
         return im.convert('RGB')
     cur = [x for x in PRE if x[0] <= t][-1]
     k = t - cur[0]
-    if cur[1] == 'kick':  # 決めゼリフだけを特大でパーン＋ドンッ
+    if cur[1] in ('kick', 'kick2'):  # 決めゼリフだけを特大でパーン＋ドンッ＋ブルブル
         ki, ky = cur[2], cur[3]
-        if k < 0.12:
+        if cur[1] == 'kick2':
+            sc = 1.0 + 0.12 * max(0, 1 - k / 0.15)   # 続きの字がくっついて、ドンッ
+        elif k < 0.12:
             sc = 2.4 - 1.5 * (k / 0.12)          # 大きく落ちてきて
         elif k < 0.2:
             sc = 0.9 + 0.1 * ((k - 0.12) / 0.08)  # ドンッ（少しつぶれて戻る）
         else:
             sc = 1.0 + 0.02 * math.sin((k - 0.2) * 12)  # 出ている間ほんの少し脈打つ
         k2 = ki.resize((max(1, int(ki.width * sc)), max(1, int(ki.height * sc))), Image.LANCZOS)
-        im.alpha_composite(k2, ((W - k2.width) // 2, ky + (ki.height - k2.height) // 2))
-        if 0.12 <= k < 0.3:  # 白く光る
+        bx = int(9 * math.sin(t * 61) + 5 * math.sin(t * 103))   # ブルブル
+        by = int(9 * math.sin(t * 71 + 1) + 5 * math.sin(t * 89))
+        im.alpha_composite(k2, ((W - k2.width) // 2 + bx, ky + (ki.height - k2.height) // 2 + by))
+        if cur[1] == 'kick' and 0.12 <= k < 0.3:  # 白く光る
             fl = Image.new('RGBA', (W, H), (255, 245, 220, int(150 * (1 - (k - 0.12) / 0.18))))
             im.alpha_composite(fl)
         if 0.12 <= k < 0.45:
