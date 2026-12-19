@@ -570,7 +570,7 @@ if __name__ == '__main__':
             sfx = os.path.join(tempfile.gettempdir(), 'honmayade_sfx.wav')
             make_sfx(sfx, TOTAL, CV_T if COVER else [])
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(REC0), '-t', str(TOTAL), '-i', SONG, '-i', sfx,
-                            '-filter_complex', f'[1:a]afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=2.2[x];[s][x]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
+                            '-filter_complex', f'[1:a]volume=\'if(lt(t,2.6),1.6,if(lt(t,3.4),1.6-0.6*(t-2.6)/0.8,1))\':eval=frame,afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=1.1[x];[s][x]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
                             '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
             print(OUT_M)
         # 曲なし版にも爆発の音だけ入れる
