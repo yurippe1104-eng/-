@@ -28,7 +28,9 @@ REC_END = 51.0   # 録画のここまで使う（しらんけどの のばしの
 END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
-STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6)}
+STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, (255, 135, 195), 16, BROWN, True, 5), 'J': (F_K, 330, MINT, 18, BROWN, True, 6)}
+TILT = {'R': 6}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
 H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
@@ -45,10 +47,12 @@ SCREENS = [
     (H4, 'kick', ('ほんま\nやで', MUSTARD)),
     (H4 + 0.85, 'rows', [([('1日', 'm'), ('1', 'n'), ('個', 'm'), ('見つけても', 'm')], 0.0), ([('12', 'n'), ('個', 'm'), ('×', 's'), ('3,000円', 'n')], 0.4), ([('36,000円', 'N')], 0.9)]),
     (H5, 'kick', ('ほんま\nやで', MUSTARD)),
-    (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'k')], 0.4), ([('十分', 'k')], 0.55)]),
-    (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.3), ([('ないねん', 'k')], 0.9)]),
-    (L7 + 3.1, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'k')], 0.5), ([('せんでな', 'k')], 1.0)]),
-    (H6, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'k')], 0.5), ([('せんでええよ', 'm')], 1.0)]),
+    (H5 + 0.85, 'rows', [([('月', 'm'), ('5万', 'n'), ('でいいなら', 'm')], 0.0), ([('パートで', 'P')], 0.4), ([('十分', 'J')], 0.8)]),
+    (L7, 'rows', [([('どっちが', 'm')], 0.0), ([('正解とか', 'm')], 0.2), ([('ないねん', 'k')], 0.6)]),
+    (L7 + 2.0, 'rows', [([('せどりを選ぶなら', 'm')], 0.0), ([('ひとりで', 'm'), ('遠回り', 'R')], 0.35), ([('せんでな', 'k')], 0.7)]),
+    (L7 + 4.1, 'rows', [([('ひとりで悩んで', 'm')], 0.0), ([('大変な思い', 'R')], 0.35), ([('せんでええよ', 'm')], 0.7)]),
+    (H6, 'kick', ('しらん', MINT)),               # 歌の「しらん」に合わせて
+    (H6 + 0.55, 'kick', ('しらんぷり\nせえへんで', MINT)),  # 「けど」のところで ひっくり返す
 ]
 T0 = REC0
 TOTAL = REC_END - REC0
@@ -71,7 +75,12 @@ def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
 
 
 def line_img(parts):
-    ims = [text_img(t, *STYLE[k]) for t, k in parts]
+    ims = []
+    for t, k in parts:
+        i = text_img(t, *STYLE[k])
+        if k in TILT:
+            i = i.rotate(TILT[k], expand=True, resample=Image.BICUBIC)
+        ims.append(i)
     gap = 10
     w = sum(i.width for i in ims) + gap * (len(ims) - 1)
     h = max(i.height for i in ims)
@@ -143,6 +152,23 @@ def background(t):
     return im
 
 
+# ---------- キラキラ（パートの字のまわりで星がまたたく） ----------
+def sparkle(im, x0, y0, w, h, t):
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for j in range(18):
+        fx = (j * 0.37 + 0.05) % 1.15 - 0.07
+        fy = (j * 0.61) % 1.3 - 0.15
+        x, y = x0 + fx * w, y0 + fy * h
+        r = (40 + 30 * (j % 3)) * max(0, math.sin(t * 7 + j * 1.3)) ** 2
+        if r < 3:
+            continue
+        a = r * 0.22
+        d.polygon([(x, y - r), (x + a, y - a), (x + r, y), (x + a, y + a), (x, y + r), (x - a, y + a), (x - r, y), (x - a, y - a)], fill=(255, 250, 220, 255))
+        d.ellipse((x - a * 1.4, y - a * 1.4, x + a * 1.4, y + a * 1.4), fill=(255, 255, 255, 255))
+    im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(8))); im.alpha_composite(lay)
+
+
 # ---------- 部品 ----------
 PRE = []
 for st, kind, c in SCREENS:
@@ -150,12 +176,12 @@ for st, kind, c in SCREENS:
         ki = kicker_img(c[0], c[1], 'tsukkomi', big=True)
         PRE.append((st, kind, ki, (TOP + BOTTOM) // 2 - ki.height // 2))
     else:
-        imgs = [(line_img(p), b) for p, b in c]
+        imgs = [(line_img(p), b, any(k == 'P' for _, k in p)) for p, b in c]
         gap = 36
-        hh = sum(i.height for i, _ in imgs) + gap * (len(imgs) - 1)
+        hh = sum(i.height for i, _, _ in imgs) + gap * (len(imgs) - 1)
         y = TOP + ((BOTTOM - TOP) - hh) // 2
         ys = []
-        for i, _ in imgs:
+        for i, _, _ in imgs:
             ys.append(y); y += i.height + gap
         PRE.append((st, kind, imgs, ys))
 
@@ -207,13 +233,15 @@ def frame(t):
         if 0.12 <= k < 0.45:
             shake = int(30 * math.sin(k * 80) * (0.45 - k) / 0.33)
     else:
-        for (li, b), y in zip(cur[2], cur[3]):
+        for (li, b, sp), y in zip(cur[2], cur[3]):
             a = k - b
             if a < 0:
                 continue
             sc = 1 + 0.5 * max(0, 1 - a / 0.2) ** 2  # ボーン
             l2 = li.resize((int(li.width * sc), int(li.height * sc)), Image.LANCZOS)
             im.alpha_composite(l2, ((W - l2.width) // 2, y + (li.height - l2.height) // 2))
+            if sp:  # キラキラ
+                sparkle(im, (W - li.width) // 2, y, li.width, li.height, t)
     if shake:
         im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1, shake))
     return im.convert('RGB')
