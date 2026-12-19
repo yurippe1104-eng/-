@@ -136,13 +136,15 @@ def kicker_img(t, color, kind=None, big=False, show=None):
             if i < len(sl) and sl[i] is not None:
                 im.alpha_composite(sl[i], (i * 40, y))
             y += l.height - 50
-        sh = 0.12
+        sh = 0.08 if big else 0.12
         im = im.transform((im.width + int(im.height * sh), im.height), Image.AFFINE,
                           (1, sh, -im.height * sh, 0, 1, 0), resample=Image.BICUBIC)
-        im = im.rotate(3, expand=True, resample=Image.BICUBIC)
+        im = im.rotate(2 if big else 3, expand=True, resample=Image.BICUBIC)
     else:
         im = text_img(t, F_K, 190, color, stroke=16, sc=BROWN)
-    mw = W - 2 * 50 if big else W - 2 * SIDE  # 決めゼリフは画面いっぱい
+    mw = W - 16 if big else W - 2 * SIDE  # 決めゼリフは画面ギリギリいっぱい
+    if big:  # 縦にぐっとのばして、画面の上下もいっぱいに
+        im = im.resize((im.width, int(im.height * 1.7)), Image.LANCZOS)
     if im.width > mw:
         r = mw / im.width
         im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
@@ -256,18 +258,16 @@ def frame(t):
         ki, ky = cur[2], cur[3]
         if cur[1] == 'kick2':
             sc = 1.0 + 0.12 * max(0, 1 - k / 0.15)   # 続きの字がくっついて、ドンッ
-        elif k < 0.12:
-            sc = 2.4 - 1.5 * (k / 0.12)          # 大きく落ちてきて
-        elif k < 0.2:
-            sc = 0.9 + 0.1 * ((k - 0.12) / 0.08)  # ドンッ（少しつぶれて戻る）
+        elif k < 0.08:
+            sc = 0.3 + 0.95 * (k / 0.08)          # 真ん中からボーンと飛び出して
         else:
-            sc = 1.0 + 0.02 * math.sin((k - 0.2) * 12)  # 出ている間ほんの少し脈打つ
+            sc = 1.0 + 0.25 * math.cos((k - 0.08) * 38) * math.exp(-(k - 0.08) * 9)  # ブルンブルンと揺れて止まる
         k2 = ki.resize((max(1, int(ki.width * sc)), max(1, int(ki.height * sc))), Image.LANCZOS)
         bx = int(9 * math.sin(t * 61) + 5 * math.sin(t * 103))   # ブルブル
         by = int(9 * math.sin(t * 71 + 1) + 5 * math.sin(t * 89))
         im.alpha_composite(k2, ((W - k2.width) // 2 + bx, ky + (ki.height - k2.height) // 2 + by))
-        if cur[1] == 'kick' and 0.12 <= k < 0.3:  # 白く光る
-            fl = Image.new('RGBA', (W, H), (255, 245, 220, int(150 * (1 - (k - 0.12) / 0.18))))
+        if cur[1] == 'kick' and 0.06 <= k < 0.24:  # 白く光る
+            fl = Image.new('RGBA', (W, H), (255, 245, 220, int(150 * (1 - (k - 0.06) / 0.18))))
             im.alpha_composite(fl)
         if 0.12 <= k < 0.45:
             shake = int(30 * math.sin(k * 80) * (0.45 - k) / 0.33)
