@@ -17,6 +17,7 @@ REC0 = 17.9    # 録画の何秒から曲を使うか（YouTube 約0:54.9。最�
 
 # PVの色
 CREAM, SALMON, MUSTARD, MINT = (250, 236, 210), (245, 150, 125), (255, 205, 70), (120, 205, 190)
+GOLD = (245, 190, 50)
 ORANGE, BROWN, NUMRED = (240, 140, 40), (55, 25, 10), (255, 80, 45)
 TOP, BOTTOM, SIDE = 300, 1600, 100
 
@@ -29,8 +30,8 @@ END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
-         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, (255, 135, 195), 16, BROWN, True, 5), 'J': (F_K, 330, MINT, 18, BROWN, True, 6)}
-TILT = {'R': 6}  # カクッと傾ける
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 330, (255, 238, 80), 18, BROWN, True, 6)}
+TILT = {}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
 H1, H2, H3, H4, H5, H6 = [x - REC0 for x in (19.58, 23.33, 26.64, 33.12, 36.70, 46.30)]
@@ -71,6 +72,14 @@ def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
     d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=stroke + bold, stroke_fill=sc)
     if bold:  # 字そのものを太く
         d.text((4 - b[0], 4 - b[1]), t, font=f, fill=color, stroke_width=bold, stroke_fill=color)
+    if color == GOLD:  # 金色：上が明るく下が濃いグラデーション
+        mk = Image.new('L', im.size, 0)
+        ImageDraw.Draw(mk).text((4 - b[0], 4 - b[1]), t, font=f, fill=255, stroke_width=bold, stroke_fill=255)
+        g = np.linspace(0, 1, im.height)[:, None, None]
+        top, mid, bot = np.array([255, 245, 190]), np.array([245, 190, 50]), np.array([190, 120, 20])
+        col = np.where(g < 0.5, top + (mid - top) * g * 2, mid + (bot - mid) * (g - 0.5) * 2)
+        grad = Image.fromarray(np.broadcast_to(col, (im.height, im.width, 3)).astype(np.uint8)).convert('RGBA')
+        im.paste(grad, (0, 0), mk)
     return im
 
 
