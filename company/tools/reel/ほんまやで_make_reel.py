@@ -31,7 +31,7 @@ END_REC = 48.6   # フォローの帯が出る時間
 
 # 種類: m=ふつう(クリーム) s=小さい n=数字(赤橙) N=特大の数字
 STYLE = {'m': (F_K, 150, CREAM, 12, BROWN, True, 3), 's': (F_K, 112, CREAM, 10, BROWN, True, 2), 'k': (F_K, 180, MUSTARD, 14, BROWN, True, 4), 'n': (F_K, 200, NUMRED, 14, BROWN, True, 4), 'N': (F_K, 300, NUMRED, 18, BROWN, True, 6),
-         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 10, BROWN, True, 2), 'Y': (F_K, 300, GOLD, 10, BROWN, True, 2)}
+         'R': (F_TK, 210, NUMRED, 16, BROWN, True, 5), 'P': (F_K, 250, GOLD, 16, BROWN, True, 5), 'J': (F_K, 340, (255, 238, 80), 22, BROWN, True, 14), 'G': (F_K, 190, GOLD, 14, BROWN, True, 4), 'Z': (F_K, 340, GOLD, 10, BROWN, True, 2), 'Y': (F_K, 300, GOLD, 10, BROWN, True, 2), 'W': (F_K, 210, (255, 255, 255), 16, BROWN, True, 5)}
 TILT = {}  # カクッと傾ける
 # 画面: (始まり=動画の秒, 'kick' か 'rows', 中身)
 #   決めゼリフは歌った瞬間に、それだけを特大でパーン。説明は次の画面で大きく
@@ -125,7 +125,7 @@ def line_img(parts):
     return im
 
 
-def kicker_img(t, color, kind=None, big=False, show=None):
+def kicker_img(t, color, kind=None, big=False, show=None, stretch=1.2):
     if kind == 'tsukkomi':  # カクカクの字＋ななめ＝ツッコミ
         mk = lambda x: text_img(x, F_TK, 400 if big else 230, color, stroke=24 if big else 18, sc=BROWN, bold=9 if big else 0)
         ls = [mk(x) for x in t.split('\n')]
@@ -142,9 +142,9 @@ def kicker_img(t, color, kind=None, big=False, show=None):
         im = im.rotate(2 if big else 3, expand=True, resample=Image.BICUBIC)
     else:
         im = text_img(t, F_K, 190, color, stroke=16, sc=BROWN)
-    mw = W - 16 if big else W - 2 * SIDE  # 決めゼリフは画面ギリギリいっぱい
-    if big:  # 縦にぐっとのばして、画面の上下もいっぱいに
-        im = im.resize((im.width, int(im.height * 1.7)), Image.LANCZOS)
+    mw = W - 110 if big else W - 2 * SIDE  # 決めゼリフは大きく（端に少し余白）
+    if big and stretch != 1:  # 縦に少しのばす
+        im = im.resize((im.width, int(im.height * stretch)), Image.LANCZOS)
     if im.width > mw:
         r = mw / im.width
         im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
@@ -273,9 +273,10 @@ def _fit(i, mw=W - 60):
         r = mw / i.width
         i = i.resize((int(i.width * r), int(i.height * r)), Image.LANCZOS)
     return i
-CV1 = _fit(line_img([('せどり、', 'k')]))
+CV1 = _fit(line_img([('せどり', 'W')]))
 CV2 = _fit(line_img([('パートに', 'Z')]))
-CV3 = _fit(kicker_img('惨敗', NUMRED, 'tsukkomi', big=True))
+CV3 = kicker_img('惨敗', NUMRED, 'tsukkomi', big=True, stretch=1.0)
+CV3 = CV3.resize((900, int(CV3.height * 900 / CV3.width)), Image.LANCZOS)   # 真ん中に、大きすぎない大きさ
 _p = Image.new('RGBA', (CV3.width + 160, CV3.height + 160), (0, 0, 0, 0)); _p.alpha_composite(CV3, (80, 80)); CV3 = _p  # 光がはみ出せるよう余白
 _a3 = CV3.getchannel('A').point(lambda v: 255 if v > 40 else 0)
 _rim = Image.new('RGBA', CV3.size, (255, 250, 235, 255)); _rim.putalpha(_a3.filter(ImageFilter.MaxFilter(31)))
@@ -298,23 +299,23 @@ def fire_colors(v):
 
 def blast(im, cx, cy, k, big, t):
     """バカーン：炎の火の玉がボワッと広がる＋光の線がパーッと飛ぶ（すぐ消える）"""
-    if k < 0 or k > 0.4:
+    if k < 0 or k > 0.55:
         return
-    R = (720 if big else 560) * (0.35 + 0.65 * (1 - (1 - min(k / 0.22, 1)) ** 3))
-    fade = max(0.0, 1 - k / 0.4)
+    R = (1350 if big else 1050) * (0.25 + 0.75 * (1 - (1 - min(k / 0.2, 1)) ** 3))
+    fade = max(0.0, 1 - k / 0.55) ** 0.8
     sx, sy = FW / W, FH / H
     dd = np.sqrt(((_fx - cx * sx) / (R * sx)) ** 2 + ((_fy - cy * sy) / (R * sy * 1.15)) ** 2)
     off = int((FH * 2) - (t * 400) % (FH * 2))
     n = FIRE_TEX[off:off + FH]
-    v = np.clip((1 - dd) * 2.4 - (1 - n) * 0.7, 0, 1) * fade
+    v = np.clip((1 - dd) * 2.6 - (1 - n) * 1.1, 0, 1) * fade   # 炎のもようを残す
     rgba = np.dstack([fire_colors(v), np.clip(v * 400, 0, 255)]).astype(np.uint8)
     im.alpha_composite(Image.fromarray(rgba, 'RGBA').resize((W, H), Image.BICUBIC))
-    if k < 0.25:   # 光の線
+    if k < 0.3:   # 光の線
         lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        f2 = 1 - k / 0.25
+        f2 = 1 - k / 0.3
         for a, ln, w in RAYS:
-            r0, r1 = R * 0.4, R * (1.0 + 1.6 * ln)
+            r0, r1 = R * 0.15, R * (0.7 + 1.0 * ln)
             d.polygon([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a - w), cy + r1 * math.sin(a - w)),
                        (cx + r1 * math.cos(a + w), cy + r1 * math.sin(a + w))], fill=(255, 245, 200, int(200 * f2)))
         im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3)))
@@ -327,7 +328,7 @@ def cover_frame(t):
     for st, lv in zip(CV_T, CV_LV):
         k = t - st
         if k >= 0:
-            pw = max(pw, lv + 0.35 * math.exp(-k / 0.18))
+            pw = max(pw, lv + 0.6 * math.exp(-k / 0.25))
     if pw > 0:
         im.alpha_composite(fire_layer(t, pw, CV_C[2]))
     for n, st in enumerate(CV_T):
@@ -346,8 +347,11 @@ def cover_frame(t):
         im.alpha_composite(l2, ((W - l2.width) // 2, y0 + (img.height - l2.height) // 2))
         if n == 1:
             sparkle(im, (W - img.width) // 2, y0, img.width, img.height, t)
-    for n, st in enumerate(CV_T):   # 火の玉と光は字の上にかぶせる（すぐ消える）
+    for n, st in enumerate(CV_T):   # 爆発の最初の一瞬は字の上にもボワッとかぶせる
         k = t - st
+        if 0 <= k < 0.12:
+            top = im.copy(); blast(top, W // 2, CV_C[n], k, n == 2, t)
+            im = Image.blend(im, top, 0.85 * (1 - k / 0.12))
         if 0 <= k < 0.15:
             fl = Image.new('RGBA', (W, H), (255, 240, 200, int((110 if n < 2 else 170) * (1 - k / 0.15))))
             im.alpha_composite(fl)
@@ -359,23 +363,30 @@ def cover_frame(t):
 
 
 def make_sfx(path, total, times, sr=44100):
-    """バカーンの音（自分で作った音。人の音源は使わない）"""
+    """バコーンの音（炎の爆発。自分で作った音。人の音源は使わない）
+    ボワッ（吸いこむ風）→ バコーン（低いドン＋破裂）→ ゴォォ（炎のうなり）＋パチパチ"""
     n = int(total * sr)
     out = np.zeros(n, np.float32)
     g = np.random.default_rng(3)
+    def lp(x, k):
+        return np.convolve(x, np.ones(k) / k, 'same')
     for i, t0 in enumerate(times):
-        L = int(1.6 * sr)
+        pre, L = int(0.12 * sr), int(2.0 * sr)
         tt = np.arange(L) / sr
-        noise = g.standard_normal(L).astype(np.float32)
-        low = np.convolve(noise, np.ones(40) / 40, 'same')          # こもった爆発
-        crack = noise * np.exp(-tt / 0.03)                          # 最初のパンッ
-        rumble = low * np.exp(-tt / 0.45) * 3.0
-        boom = np.sin(2 * np.pi * (70 * tt - 18 * tt ** 2)) * np.exp(-tt / 0.35) * 0.9   # ドーン
-        x = (crack * 0.5 + rumble + boom) * (0.7 if i < len(times) - 1 else 1.0)
-        a = int(t0 * sr)
-        e = min(n, a + L)
-        out[a:e] += x[:e - a]
-    out = out / (np.abs(out).max() + 1e-6) * 0.9
+        noise = g.standard_normal(L + pre).astype(np.float32)
+        whoosh = lp(noise[:pre], 8) * np.linspace(0, 1, pre) ** 2 * 0.8          # ボワッ
+        hit = noise[pre:] * np.exp(-tt / 0.025) * 1.2                              # パンッ（破裂）
+        boom = np.sin(2 * np.pi * (85 * tt - 30 * tt ** 2)) * np.exp(-tt / 0.4) * 1.6   # ドーン（低い）
+        boom += np.sin(2 * np.pi * (45 * tt)) * np.exp(-tt / 0.6) * 0.9
+        roar = lp(noise[pre:], 25) * np.exp(-tt / 0.7) * 4.0                       # ゴォォ
+        crk = (g.random(L) < 0.004) * g.standard_normal(L) * 1.5 * np.exp(-tt / 0.9)   # パチパチ
+        x = np.concatenate([whoosh, hit + boom + roar + crk]) * (0.8 if i < len(times) - 1 else 1.0)
+        a = int(t0 * sr) - pre
+        s0 = max(0, -a); a = max(0, a)
+        e = min(n, a + len(x) - s0)
+        out[a:e] += x[s0:s0 + e - a]
+    out = np.tanh(out / (np.abs(out).max() + 1e-6) * 2.2)   # 音を太く・大きく
+    out = out / (np.abs(out).max() + 1e-6) * 0.98
     import wave
     with wave.open(path, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
@@ -459,6 +470,6 @@ if __name__ == '__main__':
             sfx = os.path.join(tempfile.gettempdir(), 'honmayade_sfx.wav')
             make_sfx(sfx, TOTAL, CV_T if COVER else [])
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', OUT, '-ss', str(REC0), '-t', str(TOTAL), '-i', SONG, '-i', sfx,
-                            '-filter_complex', f'[1:a]afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=1.1[x];[s][x]amix=inputs=2:normalize=0:duration=first[a]',
+                            '-filter_complex', f'[1:a]afade=t=out:st={TOTAL - 0.8}:d=0.8[s];[2:a]volume=2.2[x];[s][x]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]',
                             '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT_M], check=True)
             print(OUT_M)
