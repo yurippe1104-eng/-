@@ -62,12 +62,12 @@ TOTAL = REC_END - REC0
 T_END = END_REC - REC0
 
 
-def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0):
+def text_img(t, path, size, color, stroke=10, sc=BROWN, shadow=True, bold=0, track=None):
     f = ImageFont.truetype(path, size)
     sw = stroke + bold
     ow = sw + max(8, size // 22)        # いちばん外の濃い縁（背景から字を浮かせる）
     cw = sw + max(4, size // 45)        # 金色の字は、茶色の外に白っぽい縁も
-    sp = int(size * 0.10) if color == GOLD else 0   # 金色は字と字のあいだを少しあける
+    sp = int(size * (0.10 if track is None else track)) if color == GOLD else 0   # 金色は字と字のあいだを少しあける
     xs, x = [], 0
     for ch in t:
         xs.append(x); x += f.getlength(ch) + sp
