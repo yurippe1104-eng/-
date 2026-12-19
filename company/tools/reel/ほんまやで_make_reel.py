@@ -236,7 +236,18 @@ def band(t, size=64):
 
 
 def end_card():  # 帯：どっちを選んでもええ／自分で決めるのが／大事やで
-    b = band('どっちを選んでもええ', 84)
+    f = ImageFont.truetype(F_K, 88); tx = 'どっちを選んでもええ'   # 字はふちなしでくっきり
+    bb = ImageDraw.Draw(Image.new('RGB', (1, 1))).textbbox((0, 0), tx, font=f)
+    b0 = Image.new('RGBA', (bb[2] - bb[0] + 80, bb[3] - bb[1] + 48), (0, 0, 0, 0))
+    d0 = ImageDraw.Draw(b0)
+    d0.rounded_rectangle((0, 0, b0.width - 1, b0.height - 1), radius=b0.height // 2, fill=MUSTARD + (255,))
+    d0.text((40 - bb[0], 24 - bb[1]), tx, font=f, fill=DARK + (255,))   # 白い枠＋外に濃い縁で読みやすく
+    pw, dw = 12, 8
+    b = Image.new('RGBA', (b0.width + 2 * (pw + dw), b0.height + 2 * (pw + dw)), (0, 0, 0, 0))
+    db = ImageDraw.Draw(b)
+    db.rounded_rectangle((0, 0, b.width - 1, b.height - 1), radius=b.height // 2, fill=DARK + (255,))
+    db.rounded_rectangle((dw, dw, b.width - 1 - dw, b.height - 1 - dw), radius=(b.height - 2 * dw) // 2, fill=(255, 255, 255, 255))
+    b.alpha_composite(b0, (pw + dw, pw + dw))
     g = text_img('自分', F_K, 175, GOLD, stroke=10, sc=BROWN, bold=2, track=0.04)   # 「自分」だけ金色
     r = text_img('で決めるのが', *STYLE['m'])
     t1 = Image.new('RGBA', (g.width + r.width - 30, max(g.height, r.height)), (0, 0, 0, 0))
