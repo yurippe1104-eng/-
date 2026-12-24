@@ -514,7 +514,7 @@ _d.ellipse((0, 0, 419, 419), fill=PINK); _d.ellipse((10, 10, 409, 409), fill=(25
 END_FOLLOW = pill('フォローして次の「〇〇代」も見てね', 46, RED, (255, 255, 255), pad=(50, 24))
 _nf = ImageFont.truetype(MARU, 48)
 END_NAME = Image.new('RGBA', (600, 90), (0, 0, 0, 0))
-ImageDraw.Draw(END_NAME).text((300, 45), 'ジャンク姉さん', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
+ImageDraw.Draw(END_NAME).text((300, 45), 'セカスト姉さん', font=_nf, fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(215, 40, 40))
 def fitw(im, mw=W - 70):
     return im if im.width <= mw else im.resize((mw, int(im.height * mw / im.width)), Image.LANCZOS)
 def store_card(path, box, width=960):
@@ -715,7 +715,7 @@ def render_seg(seg, t, no_tel=False):
     if seg[2] is end:
         d = ImageDraw.Draw(fr)
         f = ImageFont.truetype(MARU, 54)
-        d.text((W / 2, 1560), 'ジャンク姉さん', font=f, fill=(255, 255, 255), anchor='mm',
+        d.text((W / 2, 1560), 'セカスト姉さん', font=f, fill=(255, 255, 255), anchor='mm',
                stroke_width=4, stroke_fill=NAVY)
     return np.array(fr)
 
